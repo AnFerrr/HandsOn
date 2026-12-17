@@ -128,6 +128,14 @@ namespace HandsOn {
             }
         }
 
+        for(auto& input : ev_joy->GetInputs().at(EV_ABS)) {
+            const input_absinfo* abs_info = libevdev_get_abs_info(dev, input.first);
+            input.second.SetAbsMinimumValue(abs_info->minimum);
+            input.second.SetAbsMaximumValue(abs_info->maximum);
+            float neutral_value = (input.second.GetAbsMaximumValue() - input.second.GetAbsMinimumValue()) / 2;
+            input.second.SetRawValue(neutral_value);
+        }
+
         ev_joy->fd = fd;
         return ev_joy;
     }

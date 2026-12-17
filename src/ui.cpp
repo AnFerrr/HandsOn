@@ -101,7 +101,12 @@ void left_panel(
                 ImGui::PushStyleColor(ImGuiCol_Button,
                         ImGui::GetStyle().Colors[ImGuiCol_ButtonHovered]);
             }
-            if ((raw_value > 300 || raw_value < -300) && ui_context.listening) {
+
+            float neutral_value = (input_ptr->GetAbsMaximumValue() - input_ptr->GetAbsMinimumValue()) / 2;
+            // 5% dead zone
+            float dead_zone = (input_ptr->GetAbsMaximumValue() - input_ptr->GetAbsMinimumValue()) * 0.05;
+            if ((raw_value > neutral_value + dead_zone
+                        || raw_value < neutral_value - dead_zone) && ui_context.listening) {
                 ImGui::PushStyleColor(ImGuiCol_Button, (ImVec4)ImColor::HSV(0.33f, 1.0f, 1.0f));
                 ImGui::PushStyleColor(ImGuiCol_Text, (ImVec4)ImColor::HSV(0.0f, 0.0f, 0.1f));
                 push_count += 2;
