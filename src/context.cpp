@@ -44,6 +44,14 @@ namespace HandsOn {
     void Context::RemoveJoystick(int joystick_index) {
         js_list.erase(js_list.begin() + joystick_index);
     };
+    void Context::RemoveJoystick(std::string joystick_name) {
+        auto it = std::find_if(this->js_list.begin(), this->js_list.end(),
+                [&joystick_name](const std::shared_ptr<Joystick>& js) {
+                return js && js->GetName() == joystick_name;
+                });
+
+        this->js_list.erase(it);
+    };
     void Context::RemoveVJoystick(int vjoystick_index) {
         for (auto& joystick : this->js_list) {
             for (auto& input_map : joystick->GetInputs()) {
@@ -57,6 +65,15 @@ namespace HandsOn {
         }
 
         vjs_list.erase(vjs_list.begin() + vjoystick_index);
+    };
+    void Context::CleanupMarkedJoysticks() {
+        for (int i = 0; i < vjs_list.size(); i++)
+            if (vjs_list[i]->GetDeletionStatus())
+                RemoveVJoystick(i);
+
+        for (int i = 0; i < js_list.size(); i++)
+            if (js_list[i]->GetDeletionStatus())
+                RemoveJoystick(i);
     };
 
     void Context::CreateInitialJSList() {

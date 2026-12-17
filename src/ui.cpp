@@ -305,7 +305,7 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
             bool opened = true;
             bool result = ImGui::BeginTabItem(vjs->GetName().c_str(), &opened);
             if (!opened)
-                context.RemoveVJoystick(i);
+                context.MarkVJoystickForDeletion(i);
             if (result) {
                 ImGui::Text("This is the %s tab!", vjs->GetName().c_str());
                 ImGui::EndTabItem();

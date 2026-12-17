@@ -65,6 +65,9 @@ int main() {
                 std::shared_ptr<HandsOn::Joystick> ho_joystick =
                     HandsOn::EvJoystick::CreateEvJoystick(joystick_event.first, context);
 
+                if (!ho_joystick)
+                    break;
+
                 context.AddJoystick(ho_joystick);
             }
         }
@@ -98,21 +101,25 @@ int main() {
         imgui_loop(context, ui_context);
 
         for (auto& joystick : js_list) {
-            joystick->Update();
-            for (auto& input_map : joystick->GetInputs()) {
-                for (auto& input : input_map.second) {
-                    // TODO: Redo this
-                    input.second.ApplyFilters();
-                    if (input.second())
-                        input.second.GetDestinationJoystick()->SetInputValue(input.second);
+            if (!joystick->GetDeletionStatus()) {
+                joystick->Update();
+                for (auto& input_map : joystick->GetInputs()) {
+                    for (auto& input : input_map.second) {
+                        // TODO: Redo this
+                        input.second.ApplyFilters();
+                        if (input.second())
+                            input.second.GetDestinationJoystick()->SetInputValue(input.second);
+                    }
                 }
             }
         }
 
         auto& vjs_list = context.GetVJSList();
         for (auto& vjs : vjs_list)
-            vjs->Update();
+            if (!vjs->GetDeletionStatus())
+                vjs->Update();
 
+        context.CleanupMarkedJoysticks();
         SDL_Delay(1);
     } while (!context.stopping);
 

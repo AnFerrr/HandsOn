@@ -18,7 +18,7 @@ namespace HandsOn {
             int GetVID();
 
         private:
-            // this variable is useless in this state
+            // TODO: this variable is useless in this state
             struct libevdev* evdev;
             struct libevdev_uinput* uidev;
             int vid = 0;

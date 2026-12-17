@@ -54,7 +54,15 @@ namespace HandsOn {
                 return this->is_virtual;
             };
 
+            void MarkForDeletion() {
+                marked_for_deletion = true;
+            };
+            bool GetDeletionStatus() {
+                return marked_for_deletion;
+            };
+
         private:
+            bool marked_for_deletion = false;
             std::string name = "N/A";
             short naxes = 4;
             short nbuttons = 30;

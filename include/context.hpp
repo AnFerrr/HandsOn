@@ -25,10 +25,18 @@ namespace HandsOn {
             void AddVJoystick(std::shared_ptr<VJoystick> vjoystick);
 
             void RemoveJoystick(int joystick_index);
+            void RemoveJoystick(std::string joystick_name);
             void RemoveVJoystick(int vjoystick_index);
+            void CleanupMarkedJoysticks();
             void ClearVJoysticks() {
                 for (int i = vjs_list.size() - 1; i >= 0; i--)
                     RemoveVJoystick(i);
+            };
+            void MarkJoystickForDeletion(int i) {
+                js_list[i]->MarkForDeletion();
+            };
+            void MarkVJoystickForDeletion(int i) {
+                vjs_list[i]->MarkForDeletion();
             };
 
             int JSCount() { return js_list.size(); };

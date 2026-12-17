@@ -1,5 +1,6 @@
 #include <fcntl.h>
 #include <filesystem>
+#include <thread>
 #include <unistd.h>
 #include <iostream>
 #include <algorithm>
@@ -55,7 +56,6 @@ namespace HandsOn {
     }
 
     /*
-     * TODO: Create the fucking inputs and maps in the first place
      * TODO: Create inputs depending on actual capabilities instead
      * of just creating as many as the real hardware has.
      * has some inputs code might actually be disabled.
@@ -66,11 +66,18 @@ namespace HandsOn {
             Context& context) {
         std::string name = "";
         struct libevdev* dev = nullptr;
-        int fd, rc = 0;
+        int fd = -1, rc = 0;
 
         std::string test = get_event_path_from_js(file_path);
 
-        fd = open(test.c_str(), O_RDONLY | O_NONBLOCK);
+        for (int attempt = 0; attempt < 100; ++attempt) {
+            fd = open(test.c_str(), O_RDONLY | O_NONBLOCK);
+            if (fd >= 0 || errno != EACCES) {
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+
         if (fd < 0) {
             std::cerr << "error opening joystick: " << errno << " " <<
                 strerror(errno) << std::endl;
@@ -87,9 +94,9 @@ namespace HandsOn {
 
         name = libevdev_get_name(dev);
 
-        if (libevdev_get_id_vendor(dev) == 0x28de
-                && libevdev_get_id_product(dev) == 0x11ff
-                && !context.ContainsJoystick(name)) {
+        if ((libevdev_get_id_vendor(dev) == 0x28de
+                && libevdev_get_id_product(dev) == 0x11ff)
+                || context.ContainsJoystick(name)) {
             libevdev_free(dev);
             close(fd);
             return nullptr;
@@ -169,7 +176,13 @@ namespace HandsOn {
                 this->HandleInputSynDropped(dev);
             else if (rc == LIBEVDEV_READ_STATUS_SUCCESS)
                 this->HandleInputEvent(ev);
-            else if (rc < 0 && rc != -EAGAIN)
+            else if (rc == -ENODEV && !this->GetDeletionStatus()) {
+                std::cerr << "device has been removed: " << -rc << " " << strerror(-rc) << std::endl;
+                std::cerr << this->GetName() << " " << this->GetUniq()
+                    << " marked for deletion" << std::endl;
+                this->MarkForDeletion();
+            }
+            else if (rc < 0 && rc != -EAGAIN && rc != -ENODEV)
                 std::cerr << "error reading ev events: " << -rc << " " << strerror(-rc) << std::endl;
         }
     }
