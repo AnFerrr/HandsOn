@@ -2,11 +2,11 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include "../include/json.hpp"
+#include "../include/evdev_joystick.hpp"
 
 using nlohmann::json;
 
 // TODO: check for file error.
-// BUG: loading twice crashes
 void HandsOn::load_config(HandsOn::Context& context) {
     auto& js_list = context.GetJSList();
     context.ClearVJoysticks();
@@ -31,15 +31,13 @@ void HandsOn::load_config(HandsOn::Context& context) {
     index = 0;
     for (auto& json_joystick : data["hardware_joysticks"]) {
         for (auto& joystick : js_list) {
-            auto sdl_joystick = (HandsOn::SDLJoystick*)joystick.get();
-            std::string guid;
-            for (auto& data : SDL_GetJoystickGUID(sdl_joystick->js).data)
-                guid += std::to_string(data);
+            auto ev_joystick = (HandsOn::EvJoystick*)joystick.get();
+            std::string guid = ev_joystick->GetUniq();
 
             if (guid == json_joystick["guid"].get<std::string>()) {
                 for (int i = 0; i < json_joystick["inputs"].size(); i++) {
-                    auto& input = sdl_joystick->GetInput(i);
                     auto& json_input = json_joystick["inputs"][std::to_string(i)];
+                    auto& input = ev_joystick->GetInput(json_input["type"].get<int>(), i);
                     input.SetDestinationInput(json_input["dest_input"].get<int>());
                     input.SetDestinationType(json_input["dest_type"].get<int>());
                     input.SetType(json_input["type"].get<int>());
@@ -62,18 +60,22 @@ void HandsOn::load_config(HandsOn::Context& context) {
     }
 }
 
-nlohmann::json write_inputs(HandsOn::SDLJoystick& joystick) {
+// TODO: vjs_dest should be vid rather than name probably.
+nlohmann::json write_inputs(HandsOn::EvJoystick& joystick) {
     nlohmann::json inputs;
 
-    for (int i = 0; i < joystick.GetInputCount(); i++) {
-        auto& input = joystick.GetInput(i);
-        nlohmann::json json_inputs;
-        json_inputs["type"] = input.GetType();
-        json_inputs["dest_type"] = input.GetDestinationType();
-        json_inputs["dest_input"] = input.GetDestinationInput();
-        json_inputs["vjs_dest"] =
-            (input() ? input.GetDestinationJoystick()->GetName() : "none");
-        inputs[std::to_string(i)] = json_inputs; 
+    for (const auto& input_map : joystick.GetInputs()) {
+        for (const auto& input_tupple : input_map.second) {
+            const auto& input = input_tupple.second;
+            nlohmann::json json_inputs;
+            json_inputs["id"] = input_tupple.first;
+            json_inputs["type"] = input_map.first;
+            json_inputs["dest_type"] = input.GetDestinationType();
+            json_inputs["dest_input"] = input.GetDestinationInput();
+            json_inputs["vjs_dest"] =
+                (input() ? input.GetDestinationJoystick()->GetName() : "none");
+            inputs[std::to_string(input_tupple.first)] = json_inputs; 
+        }
     }
 
     return inputs;
@@ -87,27 +89,23 @@ void HandsOn::write_config(HandsOn::Context& context) {
     const auto& vjs_list = context.GetVJSList();
 
     for (const auto& joystick : js_list) {
-        auto sdl_joystick =
-            (HandsOn::SDLJoystick*)joystick.get();
+        auto ev_joystick =
+            (HandsOn::EvJoystick*)joystick.get();
 
         nlohmann::json json_joystick;
-        std::string guid;
 
-        for (auto& data : SDL_GetJoystickGUID(sdl_joystick->js).data)
-            guid += std::to_string(data);
-
-        json_joystick["inputs"] = write_inputs(*sdl_joystick);
-        json_joystick["guid"] = guid;
-        json_joystick["name"] = sdl_joystick->GetName();
+        json_joystick["inputs"] = write_inputs(*ev_joystick);
+        json_joystick["guid"] = ev_joystick->GetUniq(); 
+        json_joystick["name"] = ev_joystick->GetName();
 
         config["hardware_joysticks"].push_back(json_joystick);
     }
+
     for (const auto& joystick : vjs_list) {
         auto v_joystick =
             (HandsOn::VJoystick*)joystick.get();
 
         nlohmann::json json_joystick;
-        std::string guid;
 
         json_joystick["nbuttons"] = v_joystick->GetButtonsCount();
         json_joystick["naxes"] = v_joystick->GetAxesCount();

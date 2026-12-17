@@ -2,7 +2,9 @@
 #define CONTEXT_HPP
 
 #include "../include/joystick.hpp"
-#include "../include/sdl_joystick.hpp"
+#include "SDL3/SDL.h"
+#include "SDL3/SDL_joystick.h"
+#include <SDL3/SDL_stdinc.h>
 #include "../include/vjoystick.hpp"
 
 namespace HandsOn {
@@ -32,6 +34,10 @@ namespace HandsOn {
             int JSCount() { return js_list.size(); };
             int VJSCount() { return vjs_list.size(); };
 
+            bool ContainsHWJoystick(const std::string& name) const;
+            bool ContainsVJoystick(const std::string& name) const;
+            bool ContainsJoystick(const std::string& name) const;
+
             const std::vector<std::shared_ptr<Joystick>>& GetJSList() const {
                 return js_list;
             };
@@ -48,6 +54,9 @@ namespace HandsOn {
 
             void Stop() { stopping = true; };
 
+            void CreateInitialJSList();
+
+        // TODO: Opened path list?
         private:
             SDL_Window* window;
             SDL_GLContext gl_context;

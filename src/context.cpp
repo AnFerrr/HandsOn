@@ -1,4 +1,9 @@
+#include <algorithm>
+#include <filesystem>
+#include <iostream>
+
 #include "../include/context.hpp"
+#include "../include/evdev_joystick.hpp"
 
 namespace HandsOn {
     void Context::AddJoystick(std::shared_ptr<Joystick> joystick) {
@@ -8,18 +13,61 @@ namespace HandsOn {
         this->vjs_list.push_back(std::move(vjoystick));
     }
 
+    bool Context::ContainsHWJoystick(const std::string& name) const {
+        auto comp = [&](std::shared_ptr<HandsOn::Joystick> c_joystick) {
+            return c_joystick->GetName() == name;
+        };
+
+        auto it = std::find_if(js_list.begin(),
+                js_list.end(), comp);
+        if (it != js_list.end())
+            return true;
+
+        return false;
+    }
+    bool Context::ContainsVJoystick(const std::string& name) const {
+        auto comp = [&](std::shared_ptr<HandsOn::Joystick> c_joystick) {
+            return c_joystick->GetName() == name;
+        };
+
+        auto it = std::find_if(vjs_list.begin(),
+                vjs_list.end(), comp);
+        if (it != vjs_list.end())
+            return true;
+
+        return false;
+    }
+    bool Context::ContainsJoystick(const std::string& name) const {
+        return ContainsHWJoystick(name) || ContainsVJoystick(name);
+    }
+
     void Context::RemoveJoystick(int joystick_index) {
         js_list.erase(js_list.begin() + joystick_index);
     };
     void Context::RemoveVJoystick(int vjoystick_index) {
         for (auto& joystick : this->js_list) {
-            for (auto& input : joystick->GetInputs()) {
-                if (input.GetDestinationJoystick() == vjs_list[vjoystick_index]) {
-                    input.Clear();
+            for (auto& input_map : joystick->GetInputs()) {
+                for (auto& input_tuple : input_map.second) {
+                    auto& input = input_tuple.second;
+                    if (input.GetDestinationJoystick() == vjs_list[vjoystick_index]) {
+                        input.Clear();
+                    }
                 }
             }
         }
 
         vjs_list.erase(vjs_list.begin() + vjoystick_index);
+    };
+
+    void Context::CreateInitialJSList() {
+        std::string js_dir_path = "/dev/input";
+        for (const auto& entry : std::filesystem::directory_iterator(js_dir_path)) {
+            if (entry.path().filename().string().rfind("js", 0) == 0) {
+                std::string js_path = entry.path().string();
+                auto joystick = HandsOn::EvJoystick::CreateEvJoystick(js_path, *this);
+                if (joystick)
+                    this->AddJoystick(joystick);
+            }
+        }
     };
 }

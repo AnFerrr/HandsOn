@@ -17,6 +17,7 @@ namespace HandsOn {
     // TODO: At some point, add lua filters/scripts :D
     class Input {
         public:
+            // TODO: This is dumb as shit, input should be created empty.
             Input(std::shared_ptr<Joystick> js_dest,
                     int src_input,
                     int dest_input,
@@ -117,7 +118,7 @@ namespace HandsOn {
             // TODO: Make filters objects?
             std::vector<std::function<void(float& value)>> filters;
             int src_input;
-            int dest_input;
+            int dest_input = -1;
             float raw_value = -42;
             float value = -42;
             int type = -1;

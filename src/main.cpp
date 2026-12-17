@@ -5,10 +5,16 @@
 #include <iostream>
 #include <libevdev-1.0/libevdev/libevdev-uinput.h>
 #include <string>
+#include <poll.h>
 #include "libevdev-1.0/libevdev/libevdev.h"
+
 #include "../include/ui.hpp"
 #include "../include/joystick.hpp"
+#include "../include/evdev_joystick.hpp"
 #include "../include/context.hpp"
+#include "../include/directory_watcher.hpp"
+
+const char* path = "/dev/input";
 
 int sdl_init() {
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -40,7 +46,29 @@ int main() {
     if (res != 0)
         return res;
 
+    int wd = 0;
+    auto pfd = HandsOn::initialize_inotify(path, wd);
+    if (pfd == std::nullopt)
+        return 1;
+
+    context.CreateInitialJSList();
+
+    bool event_present = false;
+
     do {
+        std::unordered_map<std::string, bool> joysticks_events;
+        event_present = HandsOn::detect_peripherial_changes(pfd.value());
+        if (event_present)
+            joysticks_events = HandsOn::filter_js_events(pfd.value());
+        for (auto& joystick_event : joysticks_events) {
+            if (joystick_event.second) {
+                std::shared_ptr<HandsOn::Joystick> ho_joystick =
+                    HandsOn::EvJoystick::CreateEvJoystick(joystick_event.first, context);
+
+                context.AddJoystick(ho_joystick);
+            }
+        }
+
         auto& js_list = context.GetJSList();
         SDL_Event event;
         while (SDL_PollEvent(&event))
@@ -51,43 +79,33 @@ int main() {
             } else if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED &&
                     event.window.windowID == SDL_GetWindowID(context.GetWindow())) {
                 context.Stop();
-            } else if (event.type == SDL_EVENT_JOYSTICK_REMOVED) {
+            }
+            /*
+            else if (event.type == SDL_EVENT_JOYSTICK_REMOVED) {
                 for (int i = 0; i < context.JSCount(); i++) {
                     HandsOn::SDLJoystick* sdl_joystick =
                         (HandsOn::SDLJoystick*)js_list[i].get();
                     if (sdl_joystick->js &&
                             (SDL_GetJoystickID(sdl_joystick->js) == event.gdevice.which)) {
                         // TODO: This should be redundant
-                        //SDL_CloseJoystick(sdl_joystick->js);
+                        // SDL_CloseJoystick(sdl_joystick->js);
                         context.RemoveJoystick(i);
                     }
                 }
-            } else if (event.type == SDL_EVENT_JOYSTICK_ADDED) {
-                auto new_joystick = SDL_OpenJoystick(event.gdevice.which);
-                std::string name = SDL_GetJoystickName(new_joystick);
-                if (name.rfind("HandsOn Virtual joystick: ", 0) != 0) {
-                    std::shared_ptr<HandsOn::Joystick> ho_joystick =
-                        std::make_shared<HandsOn::SDLJoystick>(
-                                name,
-                                SDL_GetNumJoystickAxes(new_joystick),
-                                SDL_GetNumJoystickButtons(new_joystick),
-                                new_joystick
-                                );
-
-                    context.AddJoystick(ho_joystick);
-                }
             }
-
+            */
         }
         imgui_loop(context, ui_context);
 
         for (auto& joystick : js_list) {
             joystick->Update();
-            for (auto& input : joystick->GetInputs()) {
-                // TODO: Redo this
-                input.ApplyFilters();
-                if (input())
-                    input.GetDestinationJoystick()->SetInputValue(input);
+            for (auto& input_map : joystick->GetInputs()) {
+                for (auto& input : input_map.second) {
+                    // TODO: Redo this
+                    input.second.ApplyFilters();
+                    if (input.second())
+                        input.second.GetDestinationJoystick()->SetInputValue(input.second);
+                }
             }
         }
 
@@ -97,6 +115,8 @@ int main() {
 
         SDL_Delay(1);
     } while (!context.stopping);
+
+    HandsOn::shutdown_inotify(pfd.value(), wd);
 
     // TODO: Check errors
     SDL_GL_DestroyContext(context.GetGLContext());

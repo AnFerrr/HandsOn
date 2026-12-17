@@ -1,17 +1,19 @@
 #ifndef JOYSTICK_HPP
 #define JOYSTICK_HPP
 
-#include <memory>
+#include <iostream>
 #include <string>
+#include <map>
 
 #include "input.hpp"
 
 namespace HandsOn {
+    typedef std::unordered_map<short, std::map<short, Input>> InputList;
     class Context;
 
     class Joystick {
         public:
-            Joystick(std::string name, short naxes, short nbuttons, bool is_virtual);
+            Joystick(std::string& name, short naxes, short nbuttons, bool is_virtual);
 
             virtual void Update() = 0;
             // TODO: Rename/rework this
@@ -34,21 +36,18 @@ namespace HandsOn {
             };
             // TODO: SetButtonCount(), for vjoystick editing purposes
 
-            const std::vector<Input>& GetInputs() const {
+            // TODO: I'd like this to be removed
+            std::map<short, Input>& GetInputsByType(int type) {
+                return this->inputs[type];
+            };
+            InputList& GetInputs() {
                 return this->inputs;
             };
-            // TODO: I'd like this to be removed
-            std::vector<Input>& GetInputs() {
-                return this->inputs;
+            Input& GetInput(short type, int id) {
+                return this->inputs.at(type).at(id);
             };
             short GetInputCount() const {
                 return this->inputs.size();
-            };
-            const Input& GetInput(short index) const {
-                return this->inputs[index];
-            };
-            Input& GetInput(short index) {
-                return this->inputs[index];
             };
 
             bool IsVirtual() const {
@@ -59,9 +58,8 @@ namespace HandsOn {
             std::string name = "N/A";
             short naxes = 4;
             short nbuttons = 30;
-            std::vector<Input> inputs;
+            InputList inputs;
             bool is_virtual = false;
-
     };
 }
 

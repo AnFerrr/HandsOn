@@ -7,6 +7,7 @@
 #include <iostream>
 #include <string>
 #include "../include/json.hpp"
+#include "../include/evdev_joystick.hpp"
 
 int make_window(SDL_Window*& window, SDL_GLContext& gl_context) {
     const char* glsl_version = "#version 130";
@@ -75,7 +76,7 @@ void imgui_frame_end(HandsOn::Context& context) {
     SDL_GL_SwapWindow(context.GetWindow());
 }
 
-// TODO: Refactor this
+// TODO: Refactor this. PLEASE, treat inputs in a single loop
 void left_panel(
         HandsOn::Context& context,
         HandsOn::UIContext& ui_context,
@@ -88,13 +89,14 @@ void left_panel(
     std::string button_name = "N/A";
     static ImGuiTreeNodeFlags base_flags = ImGuiTreeNodeFlags_DrawLinesFull;
     if (ImGui::TreeNodeEx("Axes", base_flags)) {
-        for (int i = 0; i < joystick.GetAxesCount(); i++) {
+        int display_id = 1;
+        for (auto& axis_input : joystick.GetInputs()[HO_AXIS]) {
             int push_count = 0;
             bool active = false;
-            auto* input = &joystick.GetInput(i);
+            auto* input_ptr = &axis_input.second;
 
-            raw_value = input->GetRawValue();
-            if (ui_context.selected_input == input) {
+            raw_value = input_ptr->GetRawValue();
+            if (ui_context.selected_input == input_ptr) {
                 push_count++;
                 ImGui::PushStyleColor(ImGuiCol_Button,
                         ImGui::GetStyle().Colors[ImGuiCol_ButtonHovered]);
@@ -104,25 +106,26 @@ void left_panel(
                 ImGui::PushStyleColor(ImGuiCol_Text, (ImVec4)ImColor::HSV(0.0f, 0.0f, 0.1f));
                 push_count += 2;
                 active = true;
-                ui_context.selected_input = input;
+                ui_context.selected_input = input_ptr;
             }
 
-            int index = i + 1;
-            button_name = "Axis " + std::to_string(index);
+            button_name = "Axis " + std::to_string(display_id);
             if (ImGui::Button(button_name.c_str()))
-                ui_context.selected_input = input;
+                ui_context.selected_input = input_ptr;
             ImGui::PopStyleColor(push_count);
+            display_id++;
         }
         ImGui::TreePop();
     }
     if (ImGui::TreeNodeEx("Buttons", base_flags)) {
-        for (int i = joystick.GetAxesCount(); i < joystick.GetInputCount(); i++) {
+        int display_id = 1;
+        for (auto& button_input : joystick.GetInputs()[HO_BUTTON]) {
             int push_count = 0;
-            auto* input = &joystick.GetInput(i);
+            auto* input_ptr = &button_input.second;
             bool active = false;
 
-            raw_value = input->GetRawValue();
-            if (ui_context.selected_input == input) {
+            raw_value = input_ptr->GetRawValue();
+            if (ui_context.selected_input == input_ptr) {
                 push_count++;
                 ImGui::PushStyleColor(ImGuiCol_Button,
                         ImGui::GetStyle().Colors[ImGuiCol_ButtonHovered]);
@@ -132,14 +135,14 @@ void left_panel(
                 ImGui::PushStyleColor(ImGuiCol_Text, (ImVec4)ImColor::HSV(0.0f, 0.0f, 0.1f));
                 push_count += 2;
                 active = true;
-                ui_context.selected_input = input;
+                ui_context.selected_input = input_ptr;
             }
 
-            int index = i + 1 - joystick.GetAxesCount();
-            button_name = "Button " + std::to_string(index);
+            button_name = "Button " + std::to_string(display_id);
             if (ImGui::Button(button_name.c_str()))
-                ui_context.selected_input = input;
+                ui_context.selected_input = input_ptr;
             ImGui::PopStyleColor(push_count);
+            display_id++;
         }
         ImGui::TreePop();
     }
@@ -152,7 +155,7 @@ void right_panel(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
     if (!selected_input)
         return;
 
-    int item_selected_idx_input = selected_input->GetDestinationInput() + 1;
+    int item_selected_idx_input = 0;
 
     bool is_axis = selected_input->GetType() == HO_AXIS;
 
@@ -198,35 +201,41 @@ void right_panel(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
     }
 
     if (selected_input != nullptr && (*selected_input)()) {
-        int naxes = selected_input->GetDestinationJoystick()->GetAxesCount();
-        int nbuttons = selected_input->GetDestinationJoystick()->GetButtonsCount();
-        int input_size = naxes + nbuttons;
+        int n_axes = selected_input->GetDestinationJoystick()->GetAxesCount();
+        int n_buttons = selected_input->GetDestinationJoystick()->GetButtonsCount();
+        int input_count = n_axes + n_buttons;
+
+        bool is_selected_input_axis = selected_input->GetDestinationType() == HO_AXIS 
+            || selected_input->GetDestinationType() == -1;
+        int selected_destination = selected_input->GetDestinationInput();
+        item_selected_idx_input = (is_selected_input_axis ?
+                selected_destination + 1 : selected_destination + 1 + n_axes);
 
         bool is_axis = false;
 
         name_list.clear();
         name_list.push_back("None");
 
-        std::string name = "N/A";
+        std::string name;
 
-        for (int i = 0; i < input_size; i++) {
-            is_axis = i < naxes;
-            int name_id = (is_axis) ? i : i - naxes;
-            name = ((is_axis) ? "Axis " : "Button ") + std::to_string(name_id + 1);
+        for (int i = 0; i < input_count; i++) {
+            is_axis = i < n_axes;
+            int name_index = (is_axis) ? i : i - n_axes;
+            name = ((is_axis) ? "Axis " : "Button ") + std::to_string(name_index + 1);
             name_list.push_back(name);
         }
         combo_preview_value = name_list[item_selected_idx_input];
 
         if (ImGui::BeginCombo("Target virtual input", combo_preview_value.c_str())) {
             for (int n = 0; n < name_list.size(); n++) {
-                is_axis = n < naxes;
+                is_axis = n < n_axes;
                 const bool is_selected = (item_selected_idx_input == n);
                 if (ImGui::Selectable(name_list[n].c_str(), is_selected)) {
-                    selected_input->SetDestinationInput(is_axis ? n - 1 : n - 1 - naxes);
+                    selected_input->SetDestinationInput(is_axis ? n - 1 : n - 1 - n_axes);
                     selected_input->SetDestinationType(is_axis ? HO_AXIS : HO_BUTTON);
-                    item_selected_idx_input = n;
                 }
             }
+
             ImGui::EndCombo();
         }
     }
@@ -238,7 +247,7 @@ void sdljoystick_ui_content(
         HandsOn::Context& context,
         HandsOn::UIContext& ui_context,
         HandsOn::Joystick& joystick) {
-    HandsOn::SDLJoystick* js = (HandsOn::SDLJoystick*)&joystick;
+    HandsOn::EvJoystick* js = (HandsOn::EvJoystick*)&joystick;
 
     bool listen_pressed = false;
     std::string listen_button_name = "Listen to inputs";
@@ -295,9 +304,8 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
             auto vjs = vjs_list[i];
             bool opened = true;
             bool result = ImGui::BeginTabItem(vjs->GetName().c_str(), &opened);
-            if (!opened) {
+            if (!opened)
                 context.RemoveVJoystick(i);
-            }
             if (result) {
                 ImGui::Text("This is the %s tab!", vjs->GetName().c_str());
                 ImGui::EndTabItem();
