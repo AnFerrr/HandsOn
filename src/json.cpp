@@ -35,12 +35,13 @@ void HandsOn::load_config(HandsOn::Context& context) {
             std::string guid = ev_joystick->GetUniq();
 
             if (guid == json_joystick["guid"].get<std::string>()) {
-                for (int i = 0; i < json_joystick["inputs"].size(); i++) {
-                    auto& json_input = json_joystick["inputs"][std::to_string(i)];
-                    auto& input = ev_joystick->GetInput(json_input["type"].get<int>(), i);
+                for (auto& json_input : json_joystick["inputs"]) {
+                    short type = json_input["type"].get<short>();
+                    int id = json_input["id"].get<int>();
+                    auto& input = ev_joystick->GetInput(type, id);
                     input.SetDestinationInput(json_input["dest_input"].get<int>());
                     input.SetDestinationType(json_input["dest_type"].get<int>());
-                    input.SetType(json_input["type"].get<int>());
+                    input.SetType(type);
 
                     auto comp = [&](std::shared_ptr<HandsOn::Joystick> c_joystick) {
                         return c_joystick->GetName() == json_input["vjs_dest"];
@@ -52,6 +53,7 @@ void HandsOn::load_config(HandsOn::Context& context) {
                     std::shared_ptr<HandsOn::Joystick> selected = nullptr;
                     if (it != vjs_list.end())
                         selected = *it.base();
+                    // TODO: Use VID instead of name
                     input.SetDestinationJoystick((json_input["vjs_dest"] == "none" ?
                             nullptr : selected));
                 }
@@ -74,7 +76,7 @@ nlohmann::json write_inputs(HandsOn::EvJoystick& joystick) {
             json_inputs["dest_input"] = input.GetDestinationInput();
             json_inputs["vjs_dest"] =
                 (input() ? input.GetDestinationJoystick()->GetName() : "none");
-            inputs[std::to_string(input_tupple.first)] = json_inputs; 
+            inputs.push_back(json_inputs); 
         }
     }
 

@@ -44,6 +44,7 @@ namespace HandsOn {
                 return this->inputs;
             };
             Input& GetInput(short type, int id) {
+                std::cout << "Type: " << type << " Id: " << id << std::endl;
                 return this->inputs.at(type).at(id);
             };
             short GetInputCount() const {

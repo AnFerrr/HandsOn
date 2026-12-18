@@ -155,7 +155,8 @@ void left_panel(
     ImGui::EndChild();
 }
 
-void right_panel(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
+void hardware_joysticks_right_panel(
+        HandsOn::Context& context, HandsOn::UIContext& ui_context) {
     auto* selected_input = ui_context.selected_input;
     if (!selected_input)
         return;
@@ -248,45 +249,23 @@ void right_panel(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
     ImGui::EndChild();
 }
 
-void sdljoystick_ui_content(
+void virtual_joysticks_right_panel(
+        HandsOn::Context& context, HandsOn::UIContext& ui_context,
+        HandsOn::Joystick& vjs) {
+    ImGui::Text("%s", vjs.GetName().c_str());
+}
+
+void hardware_joystick_ui_content(
         HandsOn::Context& context,
         HandsOn::UIContext& ui_context,
         HandsOn::Joystick& joystick) {
     HandsOn::EvJoystick* js = (HandsOn::EvJoystick*)&joystick;
 
-    bool listen_pressed = false;
-    std::string listen_button_name = "Listen to inputs";
-    if (ui_context.listening) {
-        ImGui::PushStyleColor(ImGuiCol_Button,
-                ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
-    listen_button_name = "Listening to inputs...";
-    }
-    if (ImGui::Button(listen_button_name.c_str())) {
-        ui_context.listening = !ui_context.listening;
-        listen_pressed = true;
-    }
-    if (!listen_pressed && ui_context.listening
-            || listen_pressed && !ui_context.listening)
-        ImGui::PopStyleColor();
-
-    ImGui::SameLine();
-
-    float button_width = 180;
-    ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - button_width);
-
-    if (ImGui::Button("Load config"))
-        HandsOn::load_config(context);
-
-    ImGui::SameLine();
-
-    if (ImGui::Button("Save config"))
-        HandsOn::write_config(context);
-
     left_panel(context, ui_context, *js);
 
     ImGui::SameLine();
 
-    right_panel(context, ui_context);
+    hardware_joysticks_right_panel(context, ui_context);
 }
 
 /* TODO: doubleclicking the tab renames the vjoy? or should it be a 
@@ -300,7 +279,7 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
     if (ImGui::BeginTabBar("JoystickList")) {
         for (auto js : js_list) {
             if (ImGui::BeginTabItem(js->GetName().c_str())) {
-                sdljoystick_ui_content(context, ui_context, *js.get());
+                hardware_joystick_ui_content(context, ui_context, *js.get());
                 ImGui::EndTabItem();
             }
         }
@@ -312,7 +291,7 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
             if (!opened)
                 context.MarkVJoystickForDeletion(i);
             if (result) {
-                ImGui::Text("This is the %s tab!", vjs->GetName().c_str());
+                virtual_joysticks_right_panel(context, ui_context, *vjs);
                 ImGui::EndTabItem();
             }
         }
@@ -331,6 +310,7 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
     }
 }
 
+// TODO: loading is broken
 void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
     static bool show_demo_window = true;
     ImGuiIO io;
@@ -341,6 +321,35 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
 
     ImGui::DockSpaceOverViewport();
     if (ImGui::Begin("Joystick List")) {
+
+        bool listen_pressed = false;
+        std::string listen_button_name = "Listen to inputs";
+        if (ui_context.listening) {
+            ImGui::PushStyleColor(ImGuiCol_Button,
+                    ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
+            listen_button_name = "Listening to inputs...";
+        }
+        if (ImGui::Button(listen_button_name.c_str())) {
+            ui_context.listening = !ui_context.listening;
+            listen_pressed = true;
+        }
+        if (!listen_pressed && ui_context.listening
+                || listen_pressed && !ui_context.listening)
+            ImGui::PopStyleColor();
+
+        ImGui::SameLine();
+
+        float button_width = 180;
+        ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - button_width);
+
+        if (ImGui::Button("Load config"))
+            HandsOn::load_config(context);
+
+        ImGui::SameLine();
+
+        if (ImGui::Button("Save config"))
+            HandsOn::write_config(context);
+
         joystick_tab_list(context, ui_context);
 
         ImGui::End();
