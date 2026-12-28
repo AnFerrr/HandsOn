@@ -156,8 +156,32 @@ void left_panel(
 }
 
 void hardware_joysticks_right_panel(
-        HandsOn::Context& context, HandsOn::UIContext& ui_context) {
+        HandsOn::Context& context,
+        HandsOn::UIContext& ui_context,
+        HandsOn::EvJoystick& joystick) {
+    static bool hide_steam_warning = false;
+    if (joystick.IsLocked()) {
+        if (ImGui::Button("Un-hide joystick"))
+            joystick.Unlock();
+    } else {
+        if (ImGui::Button("Hide joystick")) {
+            if (!hide_steam_warning)
+                ImGui::OpenPopup("Game/Steam restart warning");
+            joystick.Lock();
+        }
+    }
+
+    if (ImGui::BeginPopupModal("Game/Steam restart warning", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("Hiding/Un-hiding a joystick from steam or a game requires the game/steam to be restarted for changes to take effect.");
+        ImGui::Separator();
+        ImGui::Checkbox("Don't remind me again this launch.", &hide_steam_warning);
+        if (ImGui::Button("Understood", ImVec2(120, 0)))
+            ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+
     auto* selected_input = ui_context.selected_input;
+
     if (!selected_input)
         return;
 
@@ -265,7 +289,7 @@ void hardware_joystick_ui_content(
 
     ImGui::SameLine();
 
-    hardware_joysticks_right_panel(context, ui_context);
+    hardware_joysticks_right_panel(context, ui_context, *js);
 }
 
 /* TODO: doubleclicking the tab renames the vjoy? or should it be a 
@@ -310,9 +334,8 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
     }
 }
 
-// TODO: loading is broken
 void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
-    static bool show_demo_window = true;
+    static bool popup_closed = false;
     ImGuiIO io;
 
     io = ImGui::GetIO();
@@ -321,6 +344,17 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
 
     ImGui::DockSpaceOverViewport();
     if (ImGui::Begin("Joystick List")) {
+        if (!popup_closed && !context.GetSudo()) {
+            ImGui::OpenPopup("Sudo prompt");
+        }
+        if (ImGui::BeginPopupModal("Sudo prompt", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
+            ImGui::Text("Hiding joysticks from steam and games currently require sudo.");
+            if (ImGui::Button("Close Popup", ImVec2(120, 0))) {
+                popup_closed = true;
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
 
         bool listen_pressed = false;
         std::string listen_button_name = "Listen to inputs";

@@ -17,6 +17,22 @@ namespace HandsOn {
             virtual void Update() override;
             virtual void SetInputValue(Input& input) override {};
 
+            void SetEventPath(const std::string& path) {
+                this->event_path = path;
+            };
+            void SetJsxPath(const std::string& path) {
+                this->jsx_path = path;
+            };
+            void SetHidrawPath(const std::string& path) {
+                this->hidraw_path = path;
+            };
+            void Lock();
+            void Unlock();
+            void SetLock(bool locked);
+            bool IsLocked() {
+                return this->is_locked;
+            };
+
             const char* GetUniq() {
                 return libevdev_get_uniq(dev);
             };
@@ -33,7 +49,16 @@ namespace HandsOn {
 
         private:
             struct libevdev* dev;
-            std::string path; 
+
+            bool is_locked = false;
+            unsigned int original_event_permissions;
+            unsigned int original_hidraw_permissions;
+            unsigned int original_jsx_permissions;
+
+            std::string event_path;
+            std::string jsx_path;
+            std::string hidraw_path;
+
             int fd;
     };
 }

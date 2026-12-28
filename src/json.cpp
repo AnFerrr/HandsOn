@@ -37,8 +37,7 @@ void HandsOn::load_config(HandsOn::Context& context) {
             if (guid == json_joystick["guid"].get<std::string>()) {
                 for (auto& json_input : json_joystick["inputs"]) {
                     short type = json_input["type"].get<short>();
-                    int id = json_input["id"].get<int>();
-                    auto& input = ev_joystick->GetInput(type, id);
+                    auto& input = ev_joystick->GetInput(type, json_input["id"].get<int>());
                     input.SetDestinationInput(json_input["dest_input"].get<int>());
                     input.SetDestinationType(json_input["dest_type"].get<int>());
                     input.SetType(type);

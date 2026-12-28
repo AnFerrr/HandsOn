@@ -60,17 +60,25 @@ namespace HandsOn {
                 return vjs_list;
             };
 
+            void SetSudo(bool sudo) {
+                this->is_sudo = sudo;
+            };
+            bool GetSudo() {
+                return this->is_sudo;
+            };
+
             void Stop() { stopping = true; };
 
             void CreateInitialJSList();
 
-        // TODO: Opened path list?
         private:
             SDL_Window* window;
             SDL_GLContext gl_context;
 
             std::vector<std::shared_ptr<Joystick>> js_list;
             std::vector<std::shared_ptr<Joystick>> vjs_list;
+
+            bool is_sudo = false;
 
         public:
             bool stopping = false;

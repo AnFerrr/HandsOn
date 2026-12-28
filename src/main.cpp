@@ -1,12 +1,12 @@
-#include "SDL3/SDL.h"
 #include "SDL3/SDL_events.h"
-#include "SDL3/SDL_joystick.h"
 #include <SDL3/SDL_stdinc.h>
+#include <csignal>
 #include <iostream>
 #include <libevdev-1.0/libevdev/libevdev-uinput.h>
+#include <memory>
 #include <string>
 #include <poll.h>
-#include "libevdev-1.0/libevdev/libevdev.h"
+#include <uuid/uuid.h>
 
 #include "../include/ui.hpp"
 #include "../include/joystick.hpp"
@@ -34,6 +34,8 @@ int init(HandsOn::Context& context) {
     res = init_imgui(context);
     if (res != 0)
         return res;
+
+    context.SetSudo(geteuid() == 0);
 
     return res;
 }
@@ -83,20 +85,6 @@ int main() {
                     event.window.windowID == SDL_GetWindowID(context.GetWindow())) {
                 context.Stop();
             }
-            /*
-            else if (event.type == SDL_EVENT_JOYSTICK_REMOVED) {
-                for (int i = 0; i < context.JSCount(); i++) {
-                    HandsOn::SDLJoystick* sdl_joystick =
-                        (HandsOn::SDLJoystick*)js_list[i].get();
-                    if (sdl_joystick->js &&
-                            (SDL_GetJoystickID(sdl_joystick->js) == event.gdevice.which)) {
-                        // TODO: This should be redundant
-                        // SDL_CloseJoystick(sdl_joystick->js);
-                        context.RemoveJoystick(i);
-                    }
-                }
-            }
-            */
         }
         imgui_loop(context, ui_context);
 
