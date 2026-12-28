@@ -54,7 +54,6 @@ add_executable(hands_on
     src/main.cpp
     src/joystick.cpp
     src/vjoystick.cpp
-    # src/sdl_joystick.cpp
     src/input.cpp
     src/ui.cpp
     src/json.cpp
@@ -67,6 +66,7 @@ target_link_libraries(hands_on PRIVATE
     SDL3::SDL3
     OpenGL::GL
     evdev
+    cap
     ${LIBEVDEV_LIBRARIES}
     ${LIBEVDEV_LDFLAGS}
 )
