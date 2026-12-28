@@ -61,7 +61,10 @@ namespace HandsOn {
             };
 
             void SetSudo(bool sudo) {
-                this->is_sudo = sudo;
+                static bool is_set = false;
+                if (!is_set)
+                    this->is_sudo = sudo;
+                is_set = true;
             };
             bool GetSudo() {
                 return this->is_sudo;
