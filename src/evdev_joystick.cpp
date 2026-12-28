@@ -7,6 +7,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <sys/stat.h>
+#include <sys/capability.h>
 
 #include "../include/evdev_joystick.hpp"
 #include "../include/context.hpp"
@@ -131,10 +132,6 @@ namespace HandsOn {
         std::string device_path = get_device_path(file_path);
         std::string event_path = get_event_path_from_device(device_path);
         std::string hidraw_path = get_hidraw_path_from_device(device_path);
-
-        std::cout << "file_path: " << file_path << std::endl;
-        std::cout << "event_path: " << event_path << std::endl;
-        std::cout << "hidraw_path: " << hidraw_path << std::endl;
 
         for (int attempt = 0; attempt < 100; ++attempt) {
             fd = open(event_path.c_str(), O_RDONLY | O_NONBLOCK);
@@ -262,15 +259,36 @@ namespace HandsOn {
         original_hidraw_permissions = (unsigned int)status(hidraw_path).permissions();
         original_jsx_permissions = (unsigned int)status(jsx_path).permissions();
 
+        cap_t caps = cap_get_proc();
+        cap_value_t cap_list[1] = { CAP_FOWNER };
+
+        cap_set_flag(caps, CAP_EFFECTIVE, 1, cap_list, CAP_SET);
+        cap_set_proc(caps);
+
         std::filesystem::permissions(event_path, (perms)0, perm_options::replace);
         std::filesystem::permissions(hidraw_path, (perms)0, perm_options::replace);
         std::filesystem::permissions(jsx_path, (perms)0, perm_options::replace);
+
+        cap_set_flag(caps, CAP_EFFECTIVE, 1, cap_list, CAP_CLEAR);
+        cap_set_proc(caps);
+        cap_free(caps);
     }
     void EvJoystick::Unlock() {
         is_locked = false;
+
+        cap_t caps = cap_get_proc();
+        cap_value_t cap_list[1] = { CAP_FOWNER };
+
+        cap_set_flag(caps, CAP_EFFECTIVE, 1, cap_list, CAP_SET);
+        cap_set_proc(caps);
+
         std::filesystem::permissions(event_path, (perms)original_event_permissions, perm_options::replace);
         std::filesystem::permissions(hidraw_path, (perms)original_hidraw_permissions, perm_options::replace);
         std::filesystem::permissions(jsx_path, (perms)original_jsx_permissions, perm_options::replace);
+
+        cap_set_flag(caps, CAP_EFFECTIVE, 1, cap_list, CAP_CLEAR);
+        cap_set_proc(caps);
+        cap_free(caps);
     }
     void EvJoystick::SetLock(bool lock) {
         if (lock)

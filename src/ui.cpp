@@ -155,31 +155,9 @@ void left_panel(
     ImGui::EndChild();
 }
 
-void hardware_joysticks_right_panel(
+void input_configuration(
         HandsOn::Context& context,
-        HandsOn::UIContext& ui_context,
-        HandsOn::EvJoystick& joystick) {
-    static bool hide_steam_warning = false;
-    if (joystick.IsLocked()) {
-        if (ImGui::Button("Un-hide joystick"))
-            joystick.Unlock();
-    } else {
-        if (ImGui::Button("Hide joystick")) {
-            if (!hide_steam_warning)
-                ImGui::OpenPopup("Game/Steam restart warning");
-            joystick.Lock();
-        }
-    }
-
-    if (ImGui::BeginPopupModal("Game/Steam restart warning", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::Text("Hiding/Un-hiding a joystick from steam or a game requires the game/steam to be restarted for changes to take effect.");
-        ImGui::Separator();
-        ImGui::Checkbox("Don't remind me again this launch.", &hide_steam_warning);
-        if (ImGui::Button("Understood", ImVec2(120, 0)))
-            ImGui::CloseCurrentPopup();
-        ImGui::EndPopup();
-    }
-
+        HandsOn::UIContext& ui_context) {
     auto* selected_input = ui_context.selected_input;
 
     if (!selected_input)
@@ -273,6 +251,49 @@ void hardware_joysticks_right_panel(
     ImGui::EndChild();
 }
 
+void hardware_joysticks_right_panel(
+        HandsOn::Context& context,
+        HandsOn::UIContext& ui_context,
+        HandsOn::EvJoystick& joystick) {
+    static bool hide_steam_warning = false;
+    ImGui::BeginChild("Joystick config");
+    if (!context.HasFOwnerCapability()) {
+        ImGui::BeginDisabled();
+    }
+    if (joystick.IsLocked()) {
+        if (ImGui::Button("Un-hide joystick"))
+            joystick.Unlock();
+    } else {
+        if (ImGui::Button("Hide joystick")) {
+            if (!hide_steam_warning)
+                ImGui::OpenPopup("Game/Steam restart warning");
+            joystick.Lock();
+        }
+    }
+    if (!context.HasFOwnerCapability()) {
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.0f, 0.0f, 1.0f));
+        ImGui::TextWrapped("This program currently doesn't have permission required to hide devices");
+        ImGui::PopStyleColor();
+    }
+
+    if (ImGui::BeginPopupModal("Game/Steam restart warning", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("Hiding/Un-hiding a joystick from steam or a game requires the game/steam to be restarted for changes to take effect.");
+        ImGui::Separator();
+        ImGui::Checkbox("Don't remind me again this launch.", &hide_steam_warning);
+        if (ImGui::Button("Understood", ImVec2(120, 0)))
+            ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+
+    ImGui::Separator();
+
+    input_configuration(context, ui_context);
+
+    ImGui::EndChild();
+}
+
 void virtual_joysticks_right_panel(
         HandsOn::Context& context, HandsOn::UIContext& ui_context,
         HandsOn::Joystick& vjs) {
@@ -344,18 +365,6 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
 
     ImGui::DockSpaceOverViewport();
     if (ImGui::Begin("Joystick List")) {
-        if (!popup_closed && !context.GetSudo()) {
-            ImGui::OpenPopup("Sudo prompt");
-        }
-        if (ImGui::BeginPopupModal("Sudo prompt", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::Text("Hiding joysticks from steam and games currently require sudo.");
-            if (ImGui::Button("Close Popup", ImVec2(120, 0))) {
-                popup_closed = true;
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
-        }
-
         bool listen_pressed = false;
         std::string listen_button_name = "Listen to inputs";
         if (ui_context.listening) {

@@ -1,6 +1,5 @@
 #include "SDL3/SDL_events.h"
 #include <SDL3/SDL_stdinc.h>
-#include <csignal>
 #include <iostream>
 #include <libevdev-1.0/libevdev/libevdev-uinput.h>
 #include <memory>
@@ -34,8 +33,6 @@ int init(HandsOn::Context& context) {
     res = init_imgui(context);
     if (res != 0)
         return res;
-
-    context.SetSudo(geteuid() == 0);
 
     return res;
 }

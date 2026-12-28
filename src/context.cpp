@@ -1,6 +1,6 @@
 #include <algorithm>
 #include <filesystem>
-#include <iostream>
+#include <sys/capability.h>
 
 #include "../include/context.hpp"
 #include "../include/evdev_joystick.hpp"
@@ -87,4 +87,25 @@ namespace HandsOn {
             }
         }
     };
+
+    bool Context::HasFOwnerCapability() {
+        cap_t caps = cap_get_proc();
+        cap_value_t cap_list[1] = { CAP_FOWNER };
+
+        cap_set_flag(caps, CAP_EFFECTIVE, 1, cap_list, CAP_SET);
+        cap_set_proc(caps);
+
+        if (!caps) {
+            throw std::runtime_error("cap_get_proc failed");
+        }
+
+        cap_flag_value_t value;
+        if (cap_get_flag(caps, CAP_FOWNER, CAP_PERMITTED, &value) != 0) {
+            cap_free(caps);
+            throw std::runtime_error("cap_get_flag failed");
+        }
+
+        cap_free(caps);
+        return value == CAP_SET;
+    }
 }

@@ -60,15 +60,7 @@ namespace HandsOn {
                 return vjs_list;
             };
 
-            void SetSudo(bool sudo) {
-                static bool is_set = false;
-                if (!is_set)
-                    this->is_sudo = sudo;
-                is_set = true;
-            };
-            bool GetSudo() {
-                return this->is_sudo;
-            };
+            bool HasFOwnerCapability();
 
             void Stop() { stopping = true; };
 
@@ -80,8 +72,6 @@ namespace HandsOn {
 
             std::vector<std::shared_ptr<Joystick>> js_list;
             std::vector<std::shared_ptr<Joystick>> vjs_list;
-
-            bool is_sudo = false;
 
         public:
             bool stopping = false;
