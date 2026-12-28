@@ -1,5 +1,6 @@
-#include "../include/vjoystick.hpp"
 #include <iostream>
+
+#include "../include/vjoystick.hpp"
 
 namespace HandsOn {
     VJoystick::VJoystick(std::string name,

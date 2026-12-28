@@ -108,6 +108,19 @@ namespace HandsOn {
                 this->js_dest = nullptr;
             };
 
+            float GetAbsMinimumValue() {
+                return abs_min_value;
+            };
+            float GetAbsMaximumValue() {
+                return abs_max_value;
+            };
+            void SetAbsMinimumValue(float min_value) {
+                abs_min_value = min_value;
+            };
+            void SetAbsMaximumValue(float max_value) {
+                abs_max_value = max_value;
+            };
+
             bool operator()() const {
                 return this->js_dest != nullptr;
             };
@@ -116,8 +129,10 @@ namespace HandsOn {
             std::shared_ptr<Joystick> js_dest;
             // TODO: Make filters objects?
             std::vector<std::function<void(float& value)>> filters;
+            float abs_min_value = 0;
+            float abs_max_value = 0;
             int src_input;
-            int dest_input;
+            int dest_input = -1;
             float raw_value = -42;
             float value = -42;
             int type = -1;

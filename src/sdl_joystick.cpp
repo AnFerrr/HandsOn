@@ -2,6 +2,7 @@
 #include <stdexcept>
 
 namespace HandsOn {
+    /*
     SDLJoystick::SDLJoystick(std::string name, short naxes, short nbuttons,
             SDL_Joystick *js)
         : Joystick(name, naxes, nbuttons, false), js(js) {
@@ -10,7 +11,7 @@ namespace HandsOn {
             for (int i = 0; i < naxes; i++)
                 this->GetInputs().emplace_back(nullptr, i, i, HO_AXIS);
             for (int i = 0; i < nbuttons; i++)
-                this->GetInputs().emplace_back(nullptr, i, i + 0x100, HO_BUTTON);
+                this->GetInputs().emplace_back(nullptr, i, i, HO_BUTTON);
         };
 
     void SDLJoystick::Update() {
@@ -34,4 +35,5 @@ namespace HandsOn {
     }
 
     void SDLJoystick::SetInputValue(Input &input) {};
+    */
 } // namespace HandsOn

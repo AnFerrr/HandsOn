@@ -7,6 +7,7 @@
 #include <SDL3/SDL_stdinc.h>
 
 namespace HandsOn {
+    /*
     struct SDLJoystick : public Joystick {
         SDLJoystick(std::string name,
                 short naxes,
@@ -19,6 +20,7 @@ namespace HandsOn {
         SDL_JoystickID js_id;
         SDL_Joystick* js;
     };
+    */
 }
 
 #endif // SDL_JOYSTICK_HPP

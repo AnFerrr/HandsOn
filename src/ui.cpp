@@ -7,6 +7,7 @@
 #include <iostream>
 #include <string>
 #include "../include/json.hpp"
+#include "../include/evdev_joystick.hpp"
 
 int make_window(SDL_Window*& window, SDL_GLContext& gl_context) {
     const char* glsl_version = "#version 130";
@@ -75,7 +76,7 @@ void imgui_frame_end(HandsOn::Context& context) {
     SDL_GL_SwapWindow(context.GetWindow());
 }
 
-// TODO: Refactor this
+// TODO: Refactor this. PLEASE, treat inputs in a single loop
 void left_panel(
         HandsOn::Context& context,
         HandsOn::UIContext& ui_context,
@@ -88,41 +89,48 @@ void left_panel(
     std::string button_name = "N/A";
     static ImGuiTreeNodeFlags base_flags = ImGuiTreeNodeFlags_DrawLinesFull;
     if (ImGui::TreeNodeEx("Axes", base_flags)) {
-        for (int i = 0; i < joystick.GetAxesCount(); i++) {
+        int display_id = 1;
+        for (auto& axis_input : joystick.GetInputs()[HO_AXIS]) {
             int push_count = 0;
             bool active = false;
-            auto* input = &joystick.GetInput(i);
+            auto* input_ptr = &axis_input.second;
 
-            raw_value = input->GetRawValue();
-            if (ui_context.selected_input == input) {
+            raw_value = input_ptr->GetRawValue();
+            if (ui_context.selected_input == input_ptr) {
                 push_count++;
                 ImGui::PushStyleColor(ImGuiCol_Button,
                         ImGui::GetStyle().Colors[ImGuiCol_ButtonHovered]);
             }
-            if ((raw_value > 300 || raw_value < -300) && ui_context.listening) {
+
+            float neutral_value = (input_ptr->GetAbsMaximumValue() - input_ptr->GetAbsMinimumValue()) / 2;
+            // 5% dead zone
+            float dead_zone = (input_ptr->GetAbsMaximumValue() - input_ptr->GetAbsMinimumValue()) * 0.05;
+            if ((raw_value > neutral_value + dead_zone
+                        || raw_value < neutral_value - dead_zone) && ui_context.listening) {
                 ImGui::PushStyleColor(ImGuiCol_Button, (ImVec4)ImColor::HSV(0.33f, 1.0f, 1.0f));
                 ImGui::PushStyleColor(ImGuiCol_Text, (ImVec4)ImColor::HSV(0.0f, 0.0f, 0.1f));
                 push_count += 2;
                 active = true;
-                ui_context.selected_input = input;
+                ui_context.selected_input = input_ptr;
             }
 
-            int index = i + 1;
-            button_name = "Axis " + std::to_string(index);
+            button_name = "Axis " + std::to_string(display_id);
             if (ImGui::Button(button_name.c_str()))
-                ui_context.selected_input = input;
+                ui_context.selected_input = input_ptr;
             ImGui::PopStyleColor(push_count);
+            display_id++;
         }
         ImGui::TreePop();
     }
     if (ImGui::TreeNodeEx("Buttons", base_flags)) {
-        for (int i = joystick.GetAxesCount(); i < joystick.GetInputCount(); i++) {
+        int display_id = 1;
+        for (auto& button_input : joystick.GetInputs()[HO_BUTTON]) {
             int push_count = 0;
-            auto* input = &joystick.GetInput(i);
+            auto* input_ptr = &button_input.second;
             bool active = false;
 
-            raw_value = input->GetRawValue();
-            if (ui_context.selected_input == input) {
+            raw_value = input_ptr->GetRawValue();
+            if (ui_context.selected_input == input_ptr) {
                 push_count++;
                 ImGui::PushStyleColor(ImGuiCol_Button,
                         ImGui::GetStyle().Colors[ImGuiCol_ButtonHovered]);
@@ -132,14 +140,14 @@ void left_panel(
                 ImGui::PushStyleColor(ImGuiCol_Text, (ImVec4)ImColor::HSV(0.0f, 0.0f, 0.1f));
                 push_count += 2;
                 active = true;
-                ui_context.selected_input = input;
+                ui_context.selected_input = input_ptr;
             }
 
-            int index = i + 1 - joystick.GetAxesCount();
-            button_name = "Button " + std::to_string(index);
+            button_name = "Button " + std::to_string(display_id);
             if (ImGui::Button(button_name.c_str()))
-                ui_context.selected_input = input;
+                ui_context.selected_input = input_ptr;
             ImGui::PopStyleColor(push_count);
+            display_id++;
         }
         ImGui::TreePop();
     }
@@ -147,12 +155,15 @@ void left_panel(
     ImGui::EndChild();
 }
 
-void right_panel(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
+void input_configuration(
+        HandsOn::Context& context,
+        HandsOn::UIContext& ui_context) {
     auto* selected_input = ui_context.selected_input;
+
     if (!selected_input)
         return;
 
-    int item_selected_idx_input = selected_input->GetDestinationInput() + 1;
+    int item_selected_idx_input = 0;
 
     bool is_axis = selected_input->GetType() == HO_AXIS;
 
@@ -198,35 +209,41 @@ void right_panel(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
     }
 
     if (selected_input != nullptr && (*selected_input)()) {
-        int naxes = selected_input->GetDestinationJoystick()->GetAxesCount();
-        int nbuttons = selected_input->GetDestinationJoystick()->GetButtonsCount();
-        int input_size = naxes + nbuttons;
+        int n_axes = selected_input->GetDestinationJoystick()->GetAxesCount();
+        int n_buttons = selected_input->GetDestinationJoystick()->GetButtonsCount();
+        int input_count = n_axes + n_buttons;
+
+        bool is_selected_input_axis = selected_input->GetDestinationType() == HO_AXIS 
+            || selected_input->GetDestinationType() == -1;
+        int selected_destination = selected_input->GetDestinationInput();
+        item_selected_idx_input = (is_selected_input_axis ?
+                selected_destination + 1 : selected_destination + 1 + n_axes);
 
         bool is_axis = false;
 
         name_list.clear();
         name_list.push_back("None");
 
-        std::string name = "N/A";
+        std::string name;
 
-        for (int i = 0; i < input_size; i++) {
-            is_axis = i < naxes;
-            int name_id = (is_axis) ? i : i - naxes;
-            name = ((is_axis) ? "Axis " : "Button ") + std::to_string(name_id + 1);
+        for (int i = 0; i < input_count; i++) {
+            is_axis = i < n_axes;
+            int name_index = (is_axis) ? i : i - n_axes;
+            name = ((is_axis) ? "Axis " : "Button ") + std::to_string(name_index + 1);
             name_list.push_back(name);
         }
         combo_preview_value = name_list[item_selected_idx_input];
 
         if (ImGui::BeginCombo("Target virtual input", combo_preview_value.c_str())) {
             for (int n = 0; n < name_list.size(); n++) {
-                is_axis = n < naxes;
+                is_axis = n < n_axes;
                 const bool is_selected = (item_selected_idx_input == n);
                 if (ImGui::Selectable(name_list[n].c_str(), is_selected)) {
-                    selected_input->SetDestinationInput(is_axis ? n - 1 : n - 1 - naxes);
+                    selected_input->SetDestinationInput(is_axis ? n - 1 : n - 1 - n_axes);
                     selected_input->SetDestinationType(is_axis ? HO_AXIS : HO_BUTTON);
-                    item_selected_idx_input = n;
                 }
             }
+
             ImGui::EndCombo();
         }
     }
@@ -234,45 +251,66 @@ void right_panel(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
     ImGui::EndChild();
 }
 
-void sdljoystick_ui_content(
+void hardware_joysticks_right_panel(
+        HandsOn::Context& context,
+        HandsOn::UIContext& ui_context,
+        HandsOn::EvJoystick& joystick) {
+    static bool hide_steam_warning = false;
+    ImGui::BeginChild("Joystick config");
+    if (!context.HasFOwnerCapability()) {
+        ImGui::BeginDisabled();
+    }
+    if (joystick.IsLocked()) {
+        if (ImGui::Button("Un-hide joystick"))
+            joystick.Unlock();
+    } else {
+        if (ImGui::Button("Hide joystick")) {
+            if (!hide_steam_warning)
+                ImGui::OpenPopup("Game/Steam restart warning");
+            joystick.Lock();
+        }
+    }
+    if (!context.HasFOwnerCapability()) {
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.0f, 0.0f, 1.0f));
+        ImGui::TextWrapped("This program currently doesn't have permission required to hide devices");
+        ImGui::PopStyleColor();
+    }
+
+    if (ImGui::BeginPopupModal("Game/Steam restart warning", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("Hiding/Un-hiding a joystick from steam or a game requires the game/steam to be restarted for changes to take effect.");
+        ImGui::Separator();
+        ImGui::Checkbox("Don't remind me again this launch.", &hide_steam_warning);
+        if (ImGui::Button("Understood", ImVec2(120, 0)))
+            ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+
+    ImGui::Separator();
+
+    input_configuration(context, ui_context);
+
+    ImGui::EndChild();
+}
+
+void virtual_joysticks_right_panel(
+        HandsOn::Context& context, HandsOn::UIContext& ui_context,
+        HandsOn::Joystick& vjs) {
+    ImGui::Text("%s", vjs.GetName().c_str());
+}
+
+void hardware_joystick_ui_content(
         HandsOn::Context& context,
         HandsOn::UIContext& ui_context,
         HandsOn::Joystick& joystick) {
-    HandsOn::SDLJoystick* js = (HandsOn::SDLJoystick*)&joystick;
-
-    bool listen_pressed = false;
-    std::string listen_button_name = "Listen to inputs";
-    if (ui_context.listening) {
-        ImGui::PushStyleColor(ImGuiCol_Button,
-                ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
-    listen_button_name = "Listening to inputs...";
-    }
-    if (ImGui::Button(listen_button_name.c_str())) {
-        ui_context.listening = !ui_context.listening;
-        listen_pressed = true;
-    }
-    if (!listen_pressed && ui_context.listening
-            || listen_pressed && !ui_context.listening)
-        ImGui::PopStyleColor();
-
-    ImGui::SameLine();
-
-    float button_width = 180;
-    ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - button_width);
-
-    if (ImGui::Button("Load config"))
-        HandsOn::load_config(context);
-
-    ImGui::SameLine();
-
-    if (ImGui::Button("Save config"))
-        HandsOn::write_config(context);
+    HandsOn::EvJoystick* js = (HandsOn::EvJoystick*)&joystick;
 
     left_panel(context, ui_context, *js);
 
     ImGui::SameLine();
 
-    right_panel(context, ui_context);
+    hardware_joysticks_right_panel(context, ui_context, *js);
 }
 
 /* TODO: doubleclicking the tab renames the vjoy? or should it be a 
@@ -286,7 +324,7 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
     if (ImGui::BeginTabBar("JoystickList")) {
         for (auto js : js_list) {
             if (ImGui::BeginTabItem(js->GetName().c_str())) {
-                sdljoystick_ui_content(context, ui_context, *js.get());
+                hardware_joystick_ui_content(context, ui_context, *js.get());
                 ImGui::EndTabItem();
             }
         }
@@ -295,11 +333,10 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
             auto vjs = vjs_list[i];
             bool opened = true;
             bool result = ImGui::BeginTabItem(vjs->GetName().c_str(), &opened);
-            if (!opened) {
-                context.RemoveVJoystick(i);
-            }
+            if (!opened)
+                context.MarkVJoystickForDeletion(i);
             if (result) {
-                ImGui::Text("This is the %s tab!", vjs->GetName().c_str());
+                virtual_joysticks_right_panel(context, ui_context, *vjs);
                 ImGui::EndTabItem();
             }
         }
@@ -319,7 +356,7 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
 }
 
 void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
-    static bool show_demo_window = true;
+    static bool popup_closed = false;
     ImGuiIO io;
 
     io = ImGui::GetIO();
@@ -328,6 +365,34 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
 
     ImGui::DockSpaceOverViewport();
     if (ImGui::Begin("Joystick List")) {
+        bool listen_pressed = false;
+        std::string listen_button_name = "Listen to inputs";
+        if (ui_context.listening) {
+            ImGui::PushStyleColor(ImGuiCol_Button,
+                    ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
+            listen_button_name = "Listening to inputs...";
+        }
+        if (ImGui::Button(listen_button_name.c_str())) {
+            ui_context.listening = !ui_context.listening;
+            listen_pressed = true;
+        }
+        if (!listen_pressed && ui_context.listening
+                || listen_pressed && !ui_context.listening)
+            ImGui::PopStyleColor();
+
+        ImGui::SameLine();
+
+        float button_width = 180;
+        ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - button_width);
+
+        if (ImGui::Button("Load config"))
+            HandsOn::load_config(context);
+
+        ImGui::SameLine();
+
+        if (ImGui::Button("Save config"))
+            HandsOn::write_config(context);
+
         joystick_tab_list(context, ui_context);
 
         ImGui::End();

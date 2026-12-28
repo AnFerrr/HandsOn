@@ -54,17 +54,19 @@ add_executable(hands_on
     src/main.cpp
     src/joystick.cpp
     src/vjoystick.cpp
-    src/sdl_joystick.cpp
     src/input.cpp
     src/ui.cpp
     src/json.cpp
     src/context.cpp
+    src/directory_watcher.cpp
+    src/evdev_joystick.cpp
 )
 target_link_libraries(hands_on PRIVATE
     imgui
     SDL3::SDL3
     OpenGL::GL
     evdev
+    cap
     ${LIBEVDEV_LIBRARIES}
     ${LIBEVDEV_LDFLAGS}
 )
