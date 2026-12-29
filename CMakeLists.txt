@@ -73,7 +73,7 @@ target_link_libraries(hands_on PRIVATE
 
 set(VERSION_MAJOR "0")
 set(VERSION_MINOR "1")
-set(VERSION_PATCH "1")
+set(VERSION_PATCH "2")
 
 configure_file(include/config.hpp.in include/config.hpp)
 

@@ -374,8 +374,13 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
 
     imgui_frame_init();
 
-    ImGui::DockSpaceOverViewport();
-    if (ImGui::Begin("Joystick List")) {
+    //ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_NoTabBar;
+    //ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_AutoHideTabBar; 
+    //ImGui::DockSpaceOverViewport();
+
+    if (ImGui::Begin("HandsOn", nullptr,
+                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse
+                | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
         bool listen_pressed = false;
         std::string listen_button_name = "Listen to inputs";
         if (ui_context.listening) {
