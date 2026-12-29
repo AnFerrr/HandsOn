@@ -1,7 +1,6 @@
 #ifndef JOYSTICK_HPP
 #define JOYSTICK_HPP
 
-#include <iostream>
 #include <string>
 #include <map>
 
@@ -12,6 +11,8 @@ namespace HandsOn {
     class Context;
 
     class Joystick {
+        friend class VJoystick;
+
         public:
             Joystick(std::string& name, short naxes, short nbuttons, bool is_virtual);
 
@@ -29,7 +30,7 @@ namespace HandsOn {
             short GetAxesCount() const {
                 return this->naxes;
             };
-            // TODO: SetAxesCount(), for vjoystick editing purposes
+            // TODO: SetAxisCount(), for vjoystick editing purposes
 
             short GetButtonsCount() const {
                 return this->nbuttons;
@@ -61,11 +62,13 @@ namespace HandsOn {
                 return marked_for_deletion;
             };
 
+        protected:
+            short naxes = 4;
+            short nbuttons = 30;
+
         private:
             bool marked_for_deletion = false;
             std::string name = "N/A";
-            short naxes = 4;
-            short nbuttons = 30;
             InputList inputs;
             bool is_virtual = false;
     };

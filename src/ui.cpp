@@ -1,4 +1,3 @@
-#include "../include/ui.hpp"
 #include "imgui.h"
 #include "SDL3/SDL_init.h"
 #include "SDL3/SDL_video.h"
@@ -6,8 +5,11 @@
 #include <algorithm>
 #include <iostream>
 #include <string>
+
+#include "../include/ui.hpp"
 #include "../include/json.hpp"
 #include "../include/evdev_joystick.hpp"
+#include "../include/config.hpp"
 
 int make_window(SDL_Window*& window, SDL_GLContext& gl_context) {
     const char* glsl_version = "#version 130";
@@ -296,8 +298,18 @@ void hardware_joysticks_right_panel(
 
 void virtual_joysticks_right_panel(
         HandsOn::Context& context, HandsOn::UIContext& ui_context,
-        HandsOn::Joystick& vjs) {
+        HandsOn::VJoystick& vjs) {
+    ImGui::BeginChild("Virtual Joystick config");
+
+    int axis_count = vjs.GetAxesCount();
+    int button_count = vjs.GetButtonsCount();
+    ImGui::InputInt("Axis count", &axis_count);
+    ImGui::InputInt("Button count", &button_count);
+    vjs.SetAxisCount(axis_count);
+    vjs.SetButtonCount(button_count);
+
     ImGui::Text("%s", vjs.GetName().c_str());
+    ImGui::EndChild();
 }
 
 void hardware_joystick_ui_content(
@@ -336,7 +348,7 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
             if (!opened)
                 context.MarkVJoystickForDeletion(i);
             if (result) {
-                virtual_joysticks_right_panel(context, ui_context, *vjs);
+                virtual_joysticks_right_panel(context, ui_context, (HandsOn::VJoystick&)*vjs);
                 ImGui::EndTabItem();
             }
         }
@@ -379,6 +391,10 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
         if (!listen_pressed && ui_context.listening
                 || listen_pressed && !ui_context.listening)
             ImGui::PopStyleColor();
+
+        ImGui::SameLine();
+
+        ImGui::Text(config::version);
 
         ImGui::SameLine();
 
