@@ -3,6 +3,8 @@
 This project aims to fill for Linux, 
 the spot the combo Joystick Gremlin, Vjoy and HIDHide fill on Windows.
 
+HandsOn lets you create virtual joysticks on Linux, remap physical inputs to them, and hide physical devices from games/Steam.
+
 It is currently very basic and loosely coded.
 
 Features include:
@@ -52,11 +54,13 @@ cmake -S . -G Ninja -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-### Running
-
+### Usage
+#### Running
+##### Why we need permissions
 To hide joysticks from games and Steam, this program changes the permissions of device files.
 Removing the read permissions from everyone, making Steam and games unable to read the joystick data.
 
+##### How we get the permissions
 To do so, the program requires elevated permissions.
 To avoid running the whole program as root/sudo, we give it the ability to get elevated
 and during runtime, just while we need to change permissions, we give it the ability, and then take it away.
@@ -70,6 +74,32 @@ This command needs to be ran every time the executable is modified or moved.
 So for instance every time you compile or cp the file somewhere else.
 
 Future version will involve a cleaner deployment that will handle this for you.
+##### Actually running the software
+For now there are no arguments, so it's as simple as:
+```
+./hands_on
+```
+
+Depending on your current working directory and the location of your binary, you may have to change the command with the relative or full path.
+But this is basically it! Have fun!
+
+#### Actually using the software
+Launch the software, click the small "+" symbol in the tab bar where joystick are listed.
+Congratulations! You created your first virtual joystick.
+Click on its tab to add or remove virtual buttons and axes.
+
+Once your virtual joystick is ready, check your actual joystick is plugged in, if so it should appear on the left of the tabs.
+Click the joystick you want to bind, a list of input category should appear. Click on buttons or axes.
+A list of inputs should appear, click one, on the right, select a virtual joystick, an input you want to bind to.
+There you go! The input should be redirected. If you know how to use it, you can use jstest to check your inputs are transmitted correctly.
+
+Finally, in your real joystick, click the "Hide joystick" button.
+Read the prompt and confirm. Restart Steam and/or your game.
+All set! :D your games should know see the virtual joysticks and their redirected input and not the original joystick! :D
+
+Have fun!
+
+Before you close, you can press the "Save config" button on the top right to save your config for another time.
 
 ## Important
 ### Hiding joysticks
@@ -90,3 +120,6 @@ Thank you for taking the time to read this and checking out this little project 
 I hope you can have some fun with this and that we can make this worthwhile :D
 
 See you in space~
+
+# License
+
