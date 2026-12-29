@@ -120,6 +120,3 @@ Thank you for taking the time to read this and checking out this little project 
 I hope you can have some fun with this and that we can make this worthwhile :D
 
 See you in space~
-
-# License
-
