@@ -7,6 +7,7 @@
 #include <poll.h>
 #include <uuid/uuid.h>
 
+#include "../include/config.hpp"
 #include "../include/ui.hpp"
 #include "../include/joystick.hpp"
 #include "../include/evdev_joystick.hpp"

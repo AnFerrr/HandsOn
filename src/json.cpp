@@ -11,8 +11,12 @@ void HandsOn::load_config(HandsOn::Context& context) {
     auto& js_list = context.GetJSList();
     context.ClearVJoysticks();
     auto& vjs_list = context.GetVJSList();
-    std::ifstream f("config.json");
-    json data = json::parse(f);
+    std::ifstream input_file("config.json");
+    if (!input_file)
+        throw std::runtime_error("Couldn't open config.json.");
+    json data = json::parse(input_file);
+    if (!data)
+        throw std::runtime_error("Error parsing config.json.");
 
     int index = 0;
     for (auto& json_vjoystick : data["virtual_joysticks"]) {
@@ -59,6 +63,8 @@ void HandsOn::load_config(HandsOn::Context& context) {
             }
         }
     }
+
+    input_file.close();
 }
 
 // TODO: vjs_dest should be vid rather than name probably.
@@ -84,7 +90,10 @@ nlohmann::json write_inputs(HandsOn::EvJoystick& joystick) {
 
 // TODO: check for file error.
 void HandsOn::write_config(HandsOn::Context& context) {
-    std::ofstream f("config.json");
+    std::ofstream output_file("config.json");
+    if (!output_file)
+        throw std::runtime_error("Couldn't create/open config.json.");
+
     nlohmann::json config;
     const auto& js_list = context.GetJSList();
     const auto& vjs_list = context.GetVJSList();
@@ -116,5 +125,6 @@ void HandsOn::write_config(HandsOn::Context& context) {
         config["virtual_joysticks"].push_back(json_joystick);
     }
 
-    f << config.dump(4) << std::endl;
+    output_file << config.dump(4) << std::endl;
+    output_file.close();
 }

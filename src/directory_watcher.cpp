@@ -10,11 +10,6 @@
 #define EVENT_SIZE ( sizeof (struct inotify_event) )
 #define EVENT_BUF_LEN ( 1024 * ( EVENT_SIZE + 16 ) )
 
-/*
- * TODO: Make some vars static or put this in a class to avoid recreating 
- * fd and wd each scan. A thread would be nice to avoid scanning too often
- */
-
 namespace HandsOn {
     std::optional<struct pollfd> initialize_inotify(const char* path, int& wd) {
         struct pollfd pfd{};

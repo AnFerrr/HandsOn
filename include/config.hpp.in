@@ -1,0 +1,7 @@
+namespace config {
+    constexpr int major{${VERSION_MAJOR}};
+    constexpr int minor{${VERSION_MINOR}};
+    constexpr int patch{${VERSION_PATCH}};
+
+    constexpr auto version{"${VERSION}"};
+}

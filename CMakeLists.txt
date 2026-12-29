@@ -71,14 +71,14 @@ target_link_libraries(hands_on PRIVATE
     ${LIBEVDEV_LDFLAGS}
 )
 
+set(VERSION_MAJOR "0")
+set(VERSION_MINOR "1")
+set(VERSION_PATCH "0")
+
+set(VERSION "0.1.0")
+
+configure_file(include/config.hpp.in include/config.hpp)
+
+target_include_directories(hands_on PRIVATE "include")
+target_include_directories(hands_on PRIVATE "build/include")
 target_include_directories(hands_on PRIVATE ${LIBEVDEV_INCLUDE_DIRS})
- 
-# Copy SDL3's shared lib next to the exe on Windows so it runs without
-# fiddling with PATH; harmless no-op on Linux/macOS.
-if (WIN32)
-    add_custom_command(TARGET joy_monitor_imgui POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:SDL3::SDL3>
-            $<TARGET_FILE_DIR:joy_monitor_imgui>
-    )
-endif()
