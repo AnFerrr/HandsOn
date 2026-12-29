@@ -1,17 +1,20 @@
 #ifndef JOYSTICK_HPP
 #define JOYSTICK_HPP
 
-#include <memory>
 #include <string>
+#include <map>
 
 #include "input.hpp"
 
 namespace HandsOn {
+    typedef std::unordered_map<short, std::map<short, Input>> InputList;
     class Context;
 
     class Joystick {
+        friend class VJoystick;
+
         public:
-            Joystick(std::string name, short naxes, short nbuttons, bool is_virtual);
+            Joystick(std::string& name, short naxes, short nbuttons, bool is_virtual);
 
             virtual void Update() = 0;
             // TODO: Rename/rework this
@@ -27,41 +30,47 @@ namespace HandsOn {
             short GetAxesCount() const {
                 return this->naxes;
             };
-            // TODO: SetAxesCount(), for vjoystick editing purposes
+            // TODO: SetAxisCount(), for vjoystick editing purposes
 
             short GetButtonsCount() const {
                 return this->nbuttons;
             };
             // TODO: SetButtonCount(), for vjoystick editing purposes
 
-            const std::vector<Input>& GetInputs() const {
+            // TODO: I'd like this to be removed
+            std::map<short, Input>& GetInputsByType(int type) {
+                return this->inputs[type];
+            };
+            InputList& GetInputs() {
                 return this->inputs;
             };
-            // TODO: I'd like this to be removed
-            std::vector<Input>& GetInputs() {
-                return this->inputs;
+            Input& GetInput(short type, int id) {
+                return this->inputs.at(type).at(id);
             };
             short GetInputCount() const {
                 return this->inputs.size();
-            };
-            const Input& GetInput(short index) const {
-                return this->inputs[index];
-            };
-            Input& GetInput(short index) {
-                return this->inputs[index];
             };
 
             bool IsVirtual() const {
                 return this->is_virtual;
             };
 
-        private:
-            std::string name = "N/A";
+            void MarkForDeletion() {
+                marked_for_deletion = true;
+            };
+            bool GetDeletionStatus() {
+                return marked_for_deletion;
+            };
+
+        protected:
             short naxes = 4;
             short nbuttons = 30;
-            std::vector<Input> inputs;
-            bool is_virtual = false;
 
+        private:
+            bool marked_for_deletion = false;
+            std::string name = "N/A";
+            InputList inputs;
+            bool is_virtual = false;
     };
 }
 

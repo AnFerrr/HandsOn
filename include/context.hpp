@@ -2,7 +2,9 @@
 #define CONTEXT_HPP
 
 #include "../include/joystick.hpp"
-#include "../include/sdl_joystick.hpp"
+#include "SDL3/SDL.h"
+#include "SDL3/SDL_joystick.h"
+#include <SDL3/SDL_stdinc.h>
 #include "../include/vjoystick.hpp"
 
 namespace HandsOn {
@@ -23,14 +25,26 @@ namespace HandsOn {
             void AddVJoystick(std::shared_ptr<VJoystick> vjoystick);
 
             void RemoveJoystick(int joystick_index);
+            void RemoveJoystick(std::string joystick_name);
             void RemoveVJoystick(int vjoystick_index);
+            void CleanupMarkedJoysticks();
             void ClearVJoysticks() {
                 for (int i = vjs_list.size() - 1; i >= 0; i--)
                     RemoveVJoystick(i);
             };
+            void MarkJoystickForDeletion(int i) {
+                js_list[i]->MarkForDeletion();
+            };
+            void MarkVJoystickForDeletion(int i) {
+                vjs_list[i]->MarkForDeletion();
+            };
 
             int JSCount() { return js_list.size(); };
             int VJSCount() { return vjs_list.size(); };
+
+            bool ContainsHWJoystick(const std::string& name) const;
+            bool ContainsVJoystick(const std::string& name) const;
+            bool ContainsJoystick(const std::string& name) const;
 
             const std::vector<std::shared_ptr<Joystick>>& GetJSList() const {
                 return js_list;
@@ -46,7 +60,11 @@ namespace HandsOn {
                 return vjs_list;
             };
 
+            bool HasFOwnerCapability();
+
             void Stop() { stopping = true; };
+
+            void CreateInitialJSList();
 
         private:
             SDL_Window* window;
