@@ -1,12 +1,12 @@
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <stdexcept>
 #include "../include/json.hpp"
 #include "../include/evdev_joystick.hpp"
 
 using nlohmann::json;
 
-// TODO: check for file error.
 void HandsOn::load_config(HandsOn::Context& context) {
     auto& js_list = context.GetJSList();
     context.ClearVJoysticks();
@@ -15,10 +15,19 @@ void HandsOn::load_config(HandsOn::Context& context) {
     if (!input_file)
         throw std::runtime_error("Couldn't open config.json.");
     json data = json::parse(input_file);
-    if (!data)
+    if (data.empty())
         throw std::runtime_error("Error parsing config.json.");
 
-    int index = 0;
+    int json_config_version[2];
+    if (data.contains("config_version")) {
+        json_config_version[0] = data["config_version"][0].get<int>();
+        json_config_version[1] = data["config_version"][1].get<int>();
+    } else
+        throw std::runtime_error("Error, config file missing config_version field.");
+
+    if (json_config_version[0] != context.config_version[0])
+        throw std::runtime_error("Error, config file is incompatible.");
+
     for (auto& json_vjoystick : data["virtual_joysticks"]) {
         vjs_list.push_back(std::move(std::make_shared<HandsOn::VJoystick>(
                         json_vjoystick["name"].get<std::string>(),
@@ -29,10 +38,8 @@ void HandsOn::load_config(HandsOn::Context& context) {
                     vjs_list[json_vjoystick["vid"].get<int>()]
                     .get())->Initialize() != 0)
             throw std::runtime_error("Couldn't create virtual Joystick.");
-        index++;
     }
 
-    index = 0;
     for (auto& json_joystick : data["hardware_joysticks"]) {
         for (auto& joystick : js_list) {
             auto ev_joystick = (HandsOn::EvJoystick*)joystick.get();
@@ -88,13 +95,14 @@ nlohmann::json write_inputs(HandsOn::EvJoystick& joystick) {
     return inputs;
 };
 
-// TODO: check for file error.
 void HandsOn::write_config(HandsOn::Context& context) {
     std::ofstream output_file("config.json");
     if (!output_file)
         throw std::runtime_error("Couldn't create/open config.json.");
 
     nlohmann::json config;
+    config["config_version"] = context.config_version;
+
     const auto& js_list = context.GetJSList();
     const auto& vjs_list = context.GetVJSList();
 

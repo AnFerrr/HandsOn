@@ -1,7 +1,15 @@
+#ifndef CONFIG_HPP
+#define CONFIG_HPP
+
 namespace config {
     constexpr int major{${VERSION_MAJOR}};
     constexpr int minor{${VERSION_MINOR}};
     constexpr int patch{${VERSION_PATCH}};
 
     constexpr auto version{"${VERSION}"};
+
+    constexpr int config_major{1};
+    constexpr int config_minor{0};
 }
+
+#endif // CONTEXT_HPP

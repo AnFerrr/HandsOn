@@ -6,6 +6,7 @@
 #include "SDL3/SDL_joystick.h"
 #include <SDL3/SDL_stdinc.h>
 #include "../include/vjoystick.hpp"
+#include "../include/config.hpp"
 
 namespace HandsOn {
     // TODO: Make vj_list and j_list a single list
@@ -66,15 +67,36 @@ namespace HandsOn {
 
             void CreateInitialJSList();
 
+            std::string GetVersionString() {
+                std::string str_version;
+
+                str_version += std::to_string(version[0]);
+                str_version += ".";
+                str_version += std::to_string(version[1]);
+                str_version += ".";
+                str_version += std::to_string(version[2]);
+
+                return str_version;
+            };
+
+        public:
+            const int version[3] = {
+                config::major,
+                config::minor,
+                config::patch
+            };
+            const int config_version[2] = {
+                config::config_major,
+                config::config_minor,
+            };
+            bool stopping = false;
+
         private:
             SDL_Window* window;
             SDL_GLContext gl_context;
 
             std::vector<std::shared_ptr<Joystick>> js_list;
             std::vector<std::shared_ptr<Joystick>> vjs_list;
-
-        public:
-            bool stopping = false;
     };
 }
 

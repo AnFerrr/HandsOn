@@ -9,7 +9,6 @@
 #include "../include/ui.hpp"
 #include "../include/json.hpp"
 #include "../include/evdev_joystick.hpp"
-#include "../include/config.hpp"
 
 int make_window(SDL_Window*& window, SDL_GLContext& gl_context) {
     const char* glsl_version = "#version 130";
@@ -394,7 +393,7 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
 
         ImGui::SameLine();
 
-        ImGui::Text(config::version);
+        ImGui::Text("%s", context.GetVersionString().c_str());
 
         ImGui::SameLine();
 
