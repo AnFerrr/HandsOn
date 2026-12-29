@@ -374,13 +374,23 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
 
     imgui_frame_init();
 
-    //ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_NoTabBar;
-    //ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_AutoHideTabBar; 
-    //ImGui::DockSpaceOverViewport();
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(viewport->WorkPos);
+    ImGui::SetNextWindowSize(viewport->WorkSize);
+#ifdef IMGUI_HAS_VIEWPORT
+    ImGui::SetNextWindowViewport(viewport->ID);
+#endif
 
-    if (ImGui::Begin("HandsOn", nullptr,
-                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse
-                | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration
+        | ImGuiWindowFlags_NoMove
+        | ImGuiWindowFlags_NoResize
+        | ImGuiWindowFlags_NoSavedSettings
+        | ImGuiWindowFlags_NoBringToFrontOnFocus
+        | ImGuiWindowFlags_NoTitleBar
+        | ImGuiWindowFlags_NoCollapse;
+
+
+    if (ImGui::Begin("HandsOn", nullptr, flags)) {
         bool listen_pressed = false;
         std::string listen_button_name = "Listen to inputs";
         if (ui_context.listening) {
