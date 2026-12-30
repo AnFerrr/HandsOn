@@ -35,6 +35,97 @@ int make_window(SDL_Window*& window, SDL_GLContext& gl_context) {
     return 0;
 }
 
+void imgui_style() {
+    ImGuiStyle& style = ImGui::GetStyle();
+    ImVec4* colors = style.Colors;
+
+    // Backgrounds 
+    colors[ImGuiCol_WindowBg]           = ImVec4(0.12f, 0.13f, 0.15f, 1.00f); // Dark grey base
+    colors[ImGuiCol_ChildBg]            = ImVec4(0.14f, 0.15f, 0.17f, 1.00f);
+    colors[ImGuiCol_PopupBg]            = ImVec4(0.10f, 0.10f, 0.12f, 0.95f);
+    colors[ImGuiCol_Border]             = ImVec4(0.30f, 0.33f, 0.42f, 0.40f);
+
+    //Text 
+    colors[ImGuiCol_Text]               = ImVec4(0.90f, 0.93f, 0.95f, 1.00f);
+    colors[ImGuiCol_TextDisabled]       = ImVec4(0.60f, 0.65f, 0.70f, 1.00f);
+
+    // Headers 
+    colors[ImGuiCol_Header]             = ImVec4(0.36f, 0.42f, 0.55f, 0.60f);
+    colors[ImGuiCol_HeaderHovered]      = ImVec4(0.44f, 0.50f, 0.68f, 0.80f);
+    colors[ImGuiCol_HeaderActive]       = ImVec4(0.46f, 0.55f, 0.75f, 1.00f);
+
+    // Buttons 
+    colors[ImGuiCol_Button]             = ImVec4(0.28f, 0.34f, 0.48f, 0.70f);
+    colors[ImGuiCol_ButtonHovered]      = ImVec4(0.36f, 0.45f, 0.65f, 0.85f);
+    colors[ImGuiCol_ButtonActive]       = ImVec4(0.40f, 0.50f, 0.70f, 1.00f);
+
+    // Frames 
+    colors[ImGuiCol_FrameBg]            = ImVec4(0.20f, 0.22f, 0.28f, 1.00f);
+    colors[ImGuiCol_FrameBgHovered]     = ImVec4(0.28f, 0.32f, 0.42f, 1.00f);
+    colors[ImGuiCol_FrameBgActive]      = ImVec4(0.32f, 0.38f, 0.50f, 1.00f);
+
+    // Tabs 
+    colors[ImGuiCol_Tab]                = ImVec4(0.26f, 0.30f, 0.42f, 0.80f);
+    colors[ImGuiCol_TabHovered]         = ImVec4(0.36f, 0.42f, 0.58f, 1.00f);
+    colors[ImGuiCol_TabActive]          = ImVec4(0.42f, 0.50f, 0.68f, 1.00f);
+    colors[ImGuiCol_TabUnfocused]       = ImVec4(0.20f, 0.24f, 0.32f, 0.80f);
+    colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.30f, 0.36f, 0.50f, 1.00f);
+
+    // Titles 
+    colors[ImGuiCol_TitleBg]            = ImVec4(0.20f, 0.25f, 0.30f, 1.00f);
+    colors[ImGuiCol_TitleBgActive]      = ImVec4(0.25f, 0.30f, 0.40f, 1.00f);
+    colors[ImGuiCol_TitleBgCollapsed]   = ImVec4(0.10f, 0.12f, 0.15f, 0.75f);
+
+    // Scrollbars 
+    colors[ImGuiCol_ScrollbarBg]        = ImVec4(0.13f, 0.14f, 0.18f, 1.00f);
+    colors[ImGuiCol_ScrollbarGrab]      = ImVec4(0.25f, 0.30f, 0.38f, 0.60f);
+    colors[ImGuiCol_ScrollbarGrabHovered]=ImVec4(0.35f, 0.40f, 0.50f, 0.80f);
+    colors[ImGuiCol_ScrollbarGrabActive]= ImVec4(0.45f, 0.50f, 0.65f, 1.00f);
+
+    // Checkboxes / Radios 
+    colors[ImGuiCol_CheckMark]          = ImVec4(0.80f, 0.85f, 1.00f, 1.00f);
+
+    // Sliders 
+    colors[ImGuiCol_SliderGrab]         = ImVec4(0.50f, 0.65f, 0.90f, 1.00f);
+    colors[ImGuiCol_SliderGrabActive]   = ImVec4(0.60f, 0.75f, 1.00f, 1.00f);
+
+    // Resize Grip 
+    colors[ImGuiCol_ResizeGrip]         = ImVec4(0.30f, 0.40f, 0.50f, 0.60f);
+    colors[ImGuiCol_ResizeGripHovered]  = ImVec4(0.40f, 0.50f, 0.60f, 0.80f);
+    colors[ImGuiCol_ResizeGripActive]   = ImVec4(0.50f, 0.60f, 0.80f, 1.00f);
+
+    // Separator 
+    colors[ImGuiCol_Separator]          = ImVec4(0.35f, 0.40f, 0.48f, 0.7f);
+    colors[ImGuiCol_SeparatorHovered]   = ImVec4(0.50f, 0.60f, 0.72f, 0.9f);
+    colors[ImGuiCol_SeparatorActive]    = ImVec4(0.65f, 0.70f, 0.85f, 1.0f);
+
+    // Menus and Tooltips 
+    colors[ImGuiCol_MenuBarBg]          = ImVec4(0.14f, 0.15f, 0.17f, 1.00f);
+    // colors[ImGuiCol_TooltipBg]          = ImVec4(0.18f, 0.20f, 0.25f, 0.95f);
+
+    // Drag & Drop 
+    colors[ImGuiCol_DragDropTarget]     = ImVec4(0.50f, 0.85f, 1.00f, 0.90f);
+
+    // Style Metrics 
+    style.WindowRounding    = 8.0f;
+    style.ChildRounding     = 6.0f;
+    style.FrameRounding     = 5.0f;
+    style.PopupRounding     = 6.0f;
+    style.ScrollbarRounding = 5.0f;
+    style.GrabRounding      = 4.0f;
+    style.TabRounding       = 5.0f;
+
+    style.WindowBorderSize  = 0.0f;
+    style.FrameBorderSize   = 0.0f;
+    style.PopupBorderSize   = 1.0f;
+
+    style.WindowPadding     = ImVec2(16, 16);
+    //style.ItemSpacing       = ImVec2(10, 10);
+    style.ItemInnerSpacing  = ImVec2(6, 4);
+    style.IndentSpacing     = 20.0f;
+
+}
+
 int init_imgui(HandsOn::Context& context) {
     SDL_Window* window;
     SDL_GLContext gl_context;
@@ -55,6 +146,8 @@ int init_imgui(HandsOn::Context& context) {
         std::cerr << "OpenGL3 Initialization failed." << std::endl;
         return -1;
     }
+
+    imgui_style();
 
     context.SetGLContext(gl_context);
     context.SetWindow(window);
@@ -324,15 +417,26 @@ void hardware_joystick_ui_content(
     hardware_joysticks_right_panel(context, ui_context, *js);
 }
 
-/* TODO: doubleclicking the tab renames the vjoy? or should it be a 
- * field? name cannot be empty or none
- */
-void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
-    int item_selected_idx = 0;
+void hardware_joystick_tab(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
     auto& js_list = context.GetJSList();
-    auto& vjs_list = context.GetVJSList();
 
-    if (ImGui::BeginTabBar("JoystickList")) {
+    bool listen_pressed = false;
+    std::string listen_button_name = "Listen to inputs";
+    if (ui_context.listening) {
+        ImGui::PushStyleColor(ImGuiCol_Button,
+                ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
+        listen_button_name = "Listening to inputs...";
+    }
+    if (ImGui::Button(listen_button_name.c_str())) {
+        ui_context.listening = !ui_context.listening;
+        listen_pressed = true;
+    }
+    ImGui::SetItemTooltip("When in listening mode, axes and buttons being interacted with will light up green.");
+    if (!listen_pressed && ui_context.listening
+            || listen_pressed && !ui_context.listening)
+        ImGui::PopStyleColor();
+
+    if (ImGui::BeginTabBar("hardware_joystick_list")) {
         for (auto js : js_list) {
             if (ImGui::BeginTabItem(js->GetName().c_str())) {
                 hardware_joystick_ui_content(context, ui_context, *js.get());
@@ -340,6 +444,17 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
             }
         }
 
+        ImGui::EndTabBar();
+    }
+}
+
+/* TODO: doubleclicking the tab renames the vjoy? or should it be a 
+ * field? name cannot be empty or none
+ */
+void virtual_joystick_tab(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
+    auto& vjs_list = context.GetVJSList();
+
+    if (ImGui::BeginTabBar("virtual_joystick_list")) {
         for (int i = 0; i < vjs_list.size(); i++) {
             auto vjs = vjs_list[i];
             bool opened = true;
@@ -352,7 +467,8 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
             }
         }
 
-        if (ImGui::TabItemButton("+")) {
+        std::string create_joystick_value = vjs_list.empty()? "Create virtual joystick" : "+";
+        if (ImGui::TabItemButton(create_joystick_value.c_str())) {
             int vjs_count = context.VJSCount();
             std::string vjoystick_name = "HandsOn Virtual joystick: " + std::to_string(vjs_count);
 
@@ -362,6 +478,21 @@ void joystick_tab_list(HandsOn::Context& context, HandsOn::UIContext& ui_context
                 throw std::runtime_error("Couldn't create virtual Joystick.");
         }
 
+        ImGui::EndTabBar();
+    }
+
+}
+
+void joystick_type_tab_bar(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
+    if (ImGui::BeginTabBar("joystick_tab_types")) {
+        if (ImGui::BeginTabItem("Hardware Joystick")) {
+            hardware_joystick_tab(context, ui_context);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Virtual Joystick")) {
+            virtual_joystick_tab(context, ui_context);
+            ImGui::EndTabItem();
+        }
         ImGui::EndTabBar();
     }
 }
@@ -391,23 +522,6 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
 
 
     if (ImGui::Begin("HandsOn", nullptr, flags)) {
-        bool listen_pressed = false;
-        std::string listen_button_name = "Listen to inputs";
-        if (ui_context.listening) {
-            ImGui::PushStyleColor(ImGuiCol_Button,
-                    ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
-            listen_button_name = "Listening to inputs...";
-        }
-        if (ImGui::Button(listen_button_name.c_str())) {
-            ui_context.listening = !ui_context.listening;
-            listen_pressed = true;
-        }
-        if (!listen_pressed && ui_context.listening
-                || listen_pressed && !ui_context.listening)
-            ImGui::PopStyleColor();
-
-        ImGui::SameLine();
-
         ImGui::Text("%s", context.GetVersionString().c_str());
 
         ImGui::SameLine();
@@ -423,7 +537,7 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
         if (ImGui::Button("Save config"))
             HandsOn::write_config(context);
 
-        joystick_tab_list(context, ui_context);
+        joystick_type_tab_bar(context, ui_context);
 
         ImGui::End();
     }
