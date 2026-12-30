@@ -112,7 +112,7 @@ void imgui_style() {
     colors[ImGuiCol_DragDropTarget]     = ImVec4(0.50f, 0.85f, 1.00f, 0.90f);
 
     // Style Metrics 
-    style.WindowRounding    = 8.0f;
+    //style.WindowRounding    = 8.0f;
     style.ChildRounding     = 6.0f;
     style.FrameRounding     = 5.0f;
     style.PopupRounding     = 6.0f;
@@ -181,7 +181,7 @@ void left_panel(
         HandsOn::UIContext& ui_context,
         HandsOn::Joystick& joystick) {
     ImGui::BeginChild("Input list",
-            ImVec2(ImGui::GetContentRegionAvail().x * 0.2f,
+            ImVec2(ImGui::GetContentRegionAvail().x * 0.1f,
                 ImGui::GetContentRegionAvail().y), ImGuiChildFlags_Borders);
 
     float raw_value = 0;
@@ -266,7 +266,7 @@ void input_configuration(
 
     bool is_axis = selected_input->GetType() == HO_AXIS;
 
-    ImGui::BeginChild("Input config");
+    ImGui::BeginGroup();
     ImGui::PushFont(NULL, 24.0f);
     ImGui::Text("Input config");
     ImGui::PopFont();
@@ -347,7 +347,7 @@ void input_configuration(
         }
     }
 
-    ImGui::EndChild();
+    ImGui::EndGroup();
 }
 
 void hardware_joysticks_right_panel(
@@ -355,7 +355,7 @@ void hardware_joysticks_right_panel(
         HandsOn::UIContext& ui_context,
         HandsOn::EvJoystick& joystick) {
     static bool hide_steam_warning = false;
-    ImGui::BeginChild("Joystick config");
+    ImGui::BeginGroup();
     if (!context.HasFOwnerCapability()) {
         ImGui::BeginDisabled();
     }
@@ -390,13 +390,13 @@ void hardware_joysticks_right_panel(
 
     input_configuration(context, ui_context);
 
-    ImGui::EndChild();
+    ImGui::EndGroup();
 }
 
 void virtual_joysticks_right_panel(
         HandsOn::Context& context, HandsOn::UIContext& ui_context,
         HandsOn::VJoystick& vjs) {
-    ImGui::BeginChild("Virtual Joystick config");
+    ImGui::BeginGroup();
 
     int axis_count = vjs.GetAxesCount();
     int button_count = vjs.GetButtonsCount();
@@ -406,7 +406,7 @@ void virtual_joysticks_right_panel(
     vjs.SetButtonCount(button_count);
 
     ImGui::Text("%s", vjs.GetName().c_str());
-    ImGui::EndChild();
+    ImGui::End();
 }
 
 void hardware_joystick_ui_content(
@@ -424,6 +424,11 @@ void hardware_joystick_ui_content(
 
 void hardware_joystick_tab(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
     auto& js_list = context.GetJSList();
+
+    if (js_list.empty()) {
+        ImGui::Text("No device detected.");
+        return;
+    }
 
     bool listen_pressed = false;
     std::string listen_button_name = "Listen to inputs";
@@ -502,6 +507,32 @@ void joystick_type_tab_bar(HandsOn::Context& context, HandsOn::UIContext& ui_con
     }
 }
 
+void main_menu_bar(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
+    if (ImGui::BeginMainMenuBar()) {
+        if (ImGui::BeginMenu("File")) {
+            if (ImGui::MenuItem("Save config"))
+                HandsOn::write_config(context);
+            if (ImGui::MenuItem("Load config"))
+                HandsOn::load_config(context);
+
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("About")) {
+            if (ImGui::MenuItem("Version")) {
+                if (ImGui::BeginPopupModal("version", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
+                    ImGui::Text("%s", context.GetVersionString().c_str());
+                    ImGui::EndPopup();
+                }
+            }
+
+            ImGui::EndMenu();
+        }
+
+        ImGui::EndMainMenuBar();
+    }
+}
+
 void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
     static bool popup_closed = false;
     ImGuiIO io;
@@ -527,20 +558,7 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
 
 
     if (ImGui::Begin("HandsOn", nullptr, flags)) {
-        ImGui::Text("%s", context.GetVersionString().c_str());
-
-        ImGui::SameLine();
-
-        float button_width = 180;
-        ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - button_width);
-
-        if (ImGui::Button("Load config"))
-            HandsOn::load_config(context);
-
-        ImGui::SameLine();
-
-        if (ImGui::Button("Save config"))
-            HandsOn::write_config(context);
+        main_menu_bar(context, ui_context);
 
         joystick_type_tab_bar(context, ui_context);
 
