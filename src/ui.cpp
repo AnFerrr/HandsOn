@@ -36,6 +36,11 @@ int make_window(SDL_Window*& window, SDL_GLContext& gl_context) {
 }
 
 void imgui_style() {
+    /*
+     * Credit for the style goes to
+     * https://github.com/Advik-B
+     * https://github.com/ocornut/imgui/issues/707#issuecomment-4995755614
+    */
     ImGuiStyle& style = ImGui::GetStyle();
     ImVec4* colors = style.Colors;
 
