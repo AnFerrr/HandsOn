@@ -9,6 +9,7 @@
 #include "../include/ui.hpp"
 #include "../include/json.hpp"
 #include "../include/evdev_joystick.hpp"
+#include "input.hpp"
 
 int make_window(SDL_Window*& window, SDL_GLContext& gl_context) {
     const char* glsl_version = "#version 130";
@@ -270,6 +271,12 @@ void input_configuration(
     ImGui::PushFont(NULL, 24.0f);
     ImGui::Text("Input config");
     ImGui::PopFont();
+    if (selected_input->GetType() == HO_AXIS) {
+        float min_value = selected_input->GetAbsMinimumValue();
+        float max_value = selected_input->GetAbsMaximumValue();
+        float mapped_value = 0 + (selected_input->GetRawValue() - min_value) * (1 - 0) / (max_value - min_value);
+        ImGui::ProgressBar(mapped_value, ImVec2(200.0f, 0.0f), nullptr);
+    }
     ImGui::Text("Raw input value: %.2f", selected_input->GetRawValue());
     ImGui::Text("Processed input value: %.2f", selected_input->GetValue());
 
@@ -393,7 +400,7 @@ void hardware_joysticks_right_panel(
     ImGui::EndGroup();
 }
 
-void virtual_joysticks_right_panel(
+void virtual_joysticks_content(
         HandsOn::Context& context, HandsOn::UIContext& ui_context,
         HandsOn::VJoystick& vjs) {
     ImGui::BeginGroup();
@@ -406,7 +413,18 @@ void virtual_joysticks_right_panel(
     vjs.SetButtonCount(button_count);
 
     ImGui::Text("%s", vjs.GetName().c_str());
-    ImGui::End();
+
+    for (auto& input_pair : vjs.GetInputs()[HO_AXIS]) {
+        auto& input = input_pair.second;
+        float min_value = input.GetAbsMinimumValue();
+        float max_value = input.GetAbsMaximumValue();
+        float mapped_value = 0 + (input.GetRawValue() - min_value) * (1 - 0) / (max_value - min_value);
+        ImGui::ProgressBar(mapped_value, ImVec2(200.0f, 0.0f), nullptr);
+        ImGui::SameLine();
+        ImGui::Text("%i", input_pair.first);
+    }
+
+    ImGui::EndGroup();
 }
 
 void hardware_joystick_ui_content(
@@ -472,7 +490,7 @@ void virtual_joystick_tab(HandsOn::Context& context, HandsOn::UIContext& ui_cont
             if (!opened)
                 context.MarkVJoystickForDeletion(i);
             if (result) {
-                virtual_joysticks_right_panel(context, ui_context, (HandsOn::VJoystick&)*vjs);
+                virtual_joysticks_content(context, ui_context, (HandsOn::VJoystick&)*vjs);
                 ImGui::EndTabItem();
             }
         }
@@ -508,6 +526,8 @@ void joystick_type_tab_bar(HandsOn::Context& context, HandsOn::UIContext& ui_con
 }
 
 void main_menu_bar(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
+    static bool open_version_popup = false;
+
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("File")) {
             if (ImGui::MenuItem("Save config"))
@@ -515,22 +535,30 @@ void main_menu_bar(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
             if (ImGui::MenuItem("Load config"))
                 HandsOn::load_config(context);
 
+            ImGui::Separator();
+            if (ImGui::MenuItem("Quit"))
+                context.Stop();
             ImGui::EndMenu();
         }
 
         if (ImGui::BeginMenu("About")) {
-            if (ImGui::MenuItem("Version")) {
-                if (ImGui::BeginPopupModal("version", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
-                    ImGui::Text("%s", context.GetVersionString().c_str());
-                    ImGui::EndPopup();
-                }
-            }
+            if (ImGui::MenuItem("Version"))
+                open_version_popup = true;
 
             ImGui::EndMenu();
         }
-
         ImGui::EndMainMenuBar();
     }
+
+    if (open_version_popup)
+        ImGui::OpenPopup("Version");
+
+    if (ImGui::BeginPopupModal("Version", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("Alpha %s", context.GetVersionString().c_str());
+        open_version_popup = false;
+        ImGui::EndPopup();
+    }
+
 }
 
 void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
@@ -561,9 +589,8 @@ void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
         main_menu_bar(context, ui_context);
 
         joystick_type_tab_bar(context, ui_context);
-
-        ImGui::End();
     }
+    ImGui::End();
 
     imgui_frame_end(context);
 }
