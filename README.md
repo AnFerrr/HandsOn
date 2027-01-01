@@ -29,11 +29,11 @@ Whether it is code-wise or UI/UX-wise.
 
 ## Compilation
 ### Requirements
-If going with the given commands requires(Might be missing stuff at that exact minute. I need to cleanup my build process):
+If going with the given commands requirements might be missing stuff at that exact minute:
 - cmake version 3.16 minimum
 - A c++ compiler with C++ 17
 - Ninja (1.13.2)
-- Conan (tested with 2.35.0)
+- Conan with an existing conan profile (tested with 2.35.0)
 
 If you know what you're doing, feel free to use your own compile chain.
 
@@ -61,6 +61,8 @@ To read joysticks, Steam and some games get access to device files from Linux.
 Once they have that access, they cannot lose control of the files as long as they are running.
 Thus, when hiding a joystick, Steam/games need to be restarted for changes to take effect.
 
+Hiding a device doesn't work in /tmp. If you built the program in /tmp, move the executable outside of this directory.
+
 #### Config files location
 The saved config file (config.json) and imgui.ini currently need to stay in the current working directory at the time the program is ran.
 For instance, if you launch it from a terminal from "/home/your_user", the aforementioned files need to be in that same path.
@@ -69,9 +71,9 @@ For instance, if you launch it from a terminal from "/home/your_user", the afore
 To hide joysticks from games and Steam, this program changes the permissions of device files.
 Removing the read permissions from everyone, making Steam and games unable to read the joystick data.
 
-#### How we get the permissions
+#### How to give the program permissions
 To do so, the program requires elevated permissions.
-To avoid running the whole program as root/sudo, we give it the ability to get elevated
+To avoid running the whole program as root/sudo, we give it the ability to get the capacity to change files
 and during runtime, just while we need to change permissions, we give it the ability, and then take it away.
 
 This command is what gives the program the ability to do so.
@@ -86,9 +88,9 @@ So for instance every time you compile or cp the file somewhere else.
 Future version will involve a cleaner deployment that will handle this for you.
 
 ### Actually running the software
-For now there are no arguments, so it's as simple as:
+For now there are no arguments, so it's as simple as running (or wherever you moved the executable):
 ```
-./hands_on
+./build/hands_on
 ```
 
 Depending on your current working directory and the location of your binary, you may have to change the command with the relative or full path.
