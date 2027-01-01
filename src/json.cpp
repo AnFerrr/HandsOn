@@ -7,11 +7,11 @@
 
 using nlohmann::json;
 
-void HandsOn::load_config(HandsOn::Context& context) {
+void HandsOn::load_config(const std::string& file, HandsOn::Context& context) {
     auto& js_list = context.GetJSList();
     context.ClearVJoysticks();
     auto& vjs_list = context.GetVJSList();
-    std::ifstream input_file("config.json");
+    std::ifstream input_file(file);
     if (!input_file)
         throw std::runtime_error("Couldn't open config.json.");
     json data = json::parse(input_file);
@@ -95,8 +95,8 @@ nlohmann::json write_inputs(HandsOn::EvJoystick& joystick) {
     return inputs;
 };
 
-void HandsOn::write_config(HandsOn::Context& context) {
-    std::ofstream output_file("config.json");
+void HandsOn::write_config(const std::string& file, HandsOn::Context& context) {
+    std::ofstream output_file(file);
     if (!output_file)
         throw std::runtime_error("Couldn't create/open config.json.");
 

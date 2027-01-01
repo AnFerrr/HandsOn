@@ -5,7 +5,6 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
  
 include(FetchContent)
- 
 # --- SDL3 --------------------------------------------------------------
 FetchContent_Declare(
     SDL3
@@ -49,6 +48,10 @@ target_link_libraries(imgui PUBLIC SDL3::SDL3)
 # --- find a GL implementation -------------------------------------------
 find_package(OpenGL REQUIRED)
  
+# --- NDF ---------------------------------------------------------------
+
+add_subdirectory(vendor/nativefiledialog-extended)
+ 
 # --- our executable -------------------------------------------------------
 add_executable(hands_on
     src/main.cpp
@@ -67,13 +70,14 @@ target_link_libraries(hands_on PRIVATE
     OpenGL::GL
     evdev
     cap
+    nfd
     ${LIBEVDEV_LIBRARIES}
     ${LIBEVDEV_LDFLAGS}
 )
 
 set(VERSION_MAJOR "0")
 set(VERSION_MINOR "1")
-set(VERSION_PATCH "4")
+set(VERSION_PATCH "5")
 
 configure_file(include/config.hpp.in include/config.hpp)
 

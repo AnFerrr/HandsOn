@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <iostream>
 #include <string>
+#include <nfd.hpp>
 
 #include "../include/ui.hpp"
 #include "../include/json.hpp"
@@ -530,10 +531,32 @@ void main_menu_bar(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
 
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("File")) {
-            if (ImGui::MenuItem("Save config"))
-                HandsOn::write_config(context);
-            if (ImGui::MenuItem("Load config"))
-                HandsOn::load_config(context);
+            NFD_Init();
+
+            nfdu8char_t *path_buff;
+            nfdu8filteritem_t config_filters[2] = { { "Config file", "json" } };
+            nfdopendialogu8args_t args = {0};
+            args.filterList = config_filters;
+            args.filterCount = 1;
+
+            if (ImGui::MenuItem("Save config")) {
+                nfdresult_t result = NFD_OpenDialogU8_With(&path_buff, &args);
+
+                if (result == NFD_OKAY) {
+                    HandsOn::write_config(path_buff, context);
+                    NFD_FreePathU8(path_buff);
+                }
+            }
+            if (ImGui::MenuItem("Load config")) {
+                nfdresult_t result = NFD_OpenDialogU8_With(&path_buff, &args);
+
+                if (result == NFD_OKAY) {
+                    HandsOn::load_config(path_buff, context);
+                    NFD_FreePathU8(path_buff);
+                }
+            }
+
+            NFD_Quit();
 
             ImGui::Separator();
             if (ImGui::MenuItem("Quit"))
