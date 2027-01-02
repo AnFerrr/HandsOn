@@ -1,3 +1,5 @@
+#include "SDL3/SDL_dialog.h"
+#include "context.hpp"
 #include "imgui.h"
 #include "SDL3/SDL_init.h"
 #include "SDL3/SDL_video.h"
@@ -5,12 +7,28 @@
 #include <algorithm>
 #include <iostream>
 #include <string>
+#include <mutex>
+#include <atomic>
+#include <thread>
 #include <nfd.hpp>
+#include <nfd_sdl3.h>
 
 #include "../include/ui.hpp"
 #include "../include/json.hpp"
 #include "../include/evdev_joystick.hpp"
 #include "input.hpp"
+#include "nfd.h"
+
+enum class FilePickerAction  { None, SaveConfig, LoadConfig };
+
+struct FilePickerState {
+    std::mutex mutex;
+    std::atomic<bool> is_open;
+    FilePickerAction action = FilePickerAction::None;
+    std::string path;
+};
+
+FilePickerState g_file_picker_state;
 
 int make_window(SDL_Window*& window, SDL_GLContext& gl_context) {
     const char* glsl_version = "#version 130";
@@ -158,6 +176,10 @@ int init_imgui(HandsOn::Context& context) {
 
     context.SetGLContext(gl_context);
     context.SetWindow(window);
+
+    if (NFD_Init() != NFD_OKAY)
+        std::cout << "NFD_Init Error: " << NFD_GetError() << std::endl;
+    NFD_SetDisplayPropertiesFromSDL();
 
     return 0;
 }
@@ -526,37 +548,74 @@ void joystick_type_tab_bar(HandsOn::Context& context, HandsOn::UIContext& ui_con
     }
 }
 
+void run_file_dialog(nfdwindowhandle_t parentWindow, FilePickerAction action) {
+    nfdu8char_t* path_buff = nullptr;
+    nfdu8filteritem_t config_filters[1] = { { "Config file", "json" } };
+    nfdresult_t result = NFD_CANCEL;
+
+    if (action == FilePickerAction::SaveConfig) {
+        nfdsavedialogu8args_t args = {0};
+        args.parentWindow = parentWindow;
+        args.filterList = config_filters;
+        args.filterCount = 1;
+        args.defaultName = "config.json";
+        result = NFD_SaveDialogU8_With(&path_buff, &args);
+    } else if (action == FilePickerAction::LoadConfig) {
+        nfdopendialogu8args_t args = {0};
+        args.parentWindow = parentWindow;
+        args.filterList = config_filters;
+        args.filterCount = 1;
+        result = NFD_OpenDialogU8_With(&path_buff, &args);
+    }
+
+    if (result == NFD_OKAY && path_buff != nullptr) {
+        {
+            std::lock_guard<std::mutex> lock(g_file_picker_state.mutex);
+            g_file_picker_state.path = path_buff;
+            g_file_picker_state.action = action;
+        }
+        NFD_FreePathU8(path_buff);
+    }
+
+    g_file_picker_state.is_open = false;
+}
+
+void trigger_dialog(SDL_Window* window, FilePickerAction action) {
+    if (g_file_picker_state.is_open)
+        return;
+    g_file_picker_state.is_open = true;
+
+    nfdwindowhandle_t parentWindow = {};
+    NFD_GetNativeWindowFromSDLWindow(window, &parentWindow);
+
+    std::thread(run_file_dialog, parentWindow, action).detach();
+}
+
 void main_menu_bar(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
     static bool open_version_popup = false;
 
+    {
+        std::lock_guard<std::mutex> lock(g_file_picker_state.mutex);
+        if (g_file_picker_state.action != FilePickerAction::None) {
+            if (g_file_picker_state.action == FilePickerAction::SaveConfig) {
+                HandsOn::write_config(g_file_picker_state.path.c_str(), context);
+            } else if (g_file_picker_state.action == FilePickerAction::LoadConfig) {
+                HandsOn::load_config(g_file_picker_state.path.c_str(), context);
+            }
+            g_file_picker_state.action = FilePickerAction::None;
+            g_file_picker_state.path.clear();
+        }
+    }
+
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("File")) {
-            NFD_Init();
+            ImGui::BeginDisabled(g_file_picker_state.is_open);
+            if (ImGui::MenuItem("Save config"))
+                trigger_dialog(context.GetWindow(), FilePickerAction::SaveConfig);
+            if (ImGui::MenuItem("Load config"))
+                trigger_dialog(context.GetWindow(), FilePickerAction::SaveConfig);
 
-            nfdu8char_t *path_buff;
-            nfdu8filteritem_t config_filters[2] = { { "Config file", "json" } };
-            nfdopendialogu8args_t args = {0};
-            args.filterList = config_filters;
-            args.filterCount = 1;
-
-            if (ImGui::MenuItem("Save config")) {
-                nfdresult_t result = NFD_OpenDialogU8_With(&path_buff, &args);
-
-                if (result == NFD_OKAY) {
-                    HandsOn::write_config(path_buff, context);
-                    NFD_FreePathU8(path_buff);
-                }
-            }
-            if (ImGui::MenuItem("Load config")) {
-                nfdresult_t result = NFD_OpenDialogU8_With(&path_buff, &args);
-
-                if (result == NFD_OKAY) {
-                    HandsOn::load_config(path_buff, context);
-                    NFD_FreePathU8(path_buff);
-                }
-            }
-
-            NFD_Quit();
+            ImGui::EndDisabled();
 
             ImGui::Separator();
             if (ImGui::MenuItem("Quit"))
@@ -581,7 +640,6 @@ void main_menu_bar(HandsOn::Context& context, HandsOn::UIContext& ui_context) {
         open_version_popup = false;
         ImGui::EndPopup();
     }
-
 }
 
 void imgui_loop(HandsOn::Context& context, HandsOn::UIContext& ui_context) {

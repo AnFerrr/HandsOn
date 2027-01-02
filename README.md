@@ -39,12 +39,16 @@ If you know what you're doing, feel free to use your own compile chain.
 
 ### Obtaining source
 ```
+
 git clone https://github.com/AnFerrr/HandsOn.git
 cd HandsOn
 ```
 
 ### Configuring
 ```
+cd vendor/nativefiledialog-extended
+git submodule update --init
+cd ../../
 conan install . --output-folder=build --build=missing -s build_type=Release
 cmake -S . -G Ninja -B build -DCMAKE_BUILD_TYPE=Release
 ```

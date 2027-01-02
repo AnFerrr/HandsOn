@@ -16,6 +16,7 @@ namespace HandsOn {
                 this->window = window;
             };
             SDL_Window* GetWindow() { return window; };
+            SDL_Window* GetWindow() const { return window; };
 
             void SetGLContext(SDL_GLContext& gl_context) {
                 this->gl_context = gl_context;

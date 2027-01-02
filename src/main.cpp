@@ -6,6 +6,7 @@
 #include <string>
 #include <poll.h>
 #include <uuid/uuid.h>
+#include <nfd.hpp>
 
 #include "../include/ui.hpp"
 #include "../include/joystick.hpp"
@@ -111,6 +112,7 @@ int main() {
     HandsOn::shutdown_inotify(pfd.value(), wd);
 
     // TODO: Check errors
+    NFD_Quit();
     SDL_GL_DestroyContext(context.GetGLContext());
     SDL_Quit();
 
