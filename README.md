@@ -46,6 +46,7 @@ cd HandsOn
 
 ### Configuring
 ```
+git submodule update --recursive --remote
 cd vendor/nativefiledialog-extended
 git submodule update --init
 cd ../../
